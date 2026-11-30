@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bisory: tu consola en tu monitor</title>
-<meta name="description" content="Bisory es un visor de capturadora gratuito para Windows. Juega tu consola en el monitor de tu computadora, guarda el último minuto de juego con una tecla y graba tus partidas de PC. Disponible en Microsoft Store.">
+<meta name="description" content="Bisory es un visor de capturadora gratuito para Windows y Mac. Juega tu consola en el monitor de tu computadora, guarda el último minuto de juego con una tecla y graba tus partidas de PC. Disponible en Microsoft Store.">
 <meta name="theme-color" content="#0B0E14">
 <link rel="icon" href="icon.ico">
 <link rel="preload" href="fonts/big-shoulders-display.woff2" as="font" type="font/woff2" crossorigin>
@@ -340,7 +340,7 @@
   <!-- ================= PORTADA ================= -->
   <main class="hero">
     <div class="hero-copy">
-      <p class="eyebrow" data-i18n="eyebrow">Para Windows · Gratis</p>
+      <p class="eyebrow" data-i18n="eyebrow">Para Windows y Mac · Gratis</p>
       <h1 data-i18n="h1">Tu consola,<br><em>en tu monitor.</em></h1>
       <p class="lead" data-i18n="lead">Juega Nintendo Switch, PlayStation o Xbox en el monitor de tu computadora con una capturadora USB. Bisory está listo en cuanto lo abres, sin programas adicionales. Y si ocurre una gran jugada, <kbd>Ctrl</kbd>+<kbd>F12</kbd> guarda <strong>el último minuto de juego</strong>.</p>
       <a class="cta" href="https://apps.microsoft.com/detail/9PN1XST1QHBF" rel="noopener">
@@ -349,7 +349,7 @@
       </a>
       <p class="alt-dl">
         <span data-i18n="alt">Otras descargas:</span>
-        <a href="https://github.com/ylimecc/Bisory/releases/download/v1.7.4/Bisory-Setup-1.7.4.exe" title="Bisory-Setup-1.7.4.exe · 72 MB" data-i18n="dl1">instalador</a><span class="sep">·</span><a href="https://github.com/ylimecc/Bisory/releases/download/v1.7.4/Bisory-Portable-1.7.4.exe" title="Bisory-Portable-1.7.4.exe · 72 MB" data-i18n="dl2">versión portátil</a><span class="sep">·</span><span class="mono">v1.7.4</span>
+        <a href="https://github.com/ylimecc/Bisory/releases/download/v1.8.0/Bisory-Setup-1.8.0.exe" title="Bisory-Setup-1.8.0.exe · 72 MB" data-i18n="dl1">instalador</a><span class="sep">·</span><a href="https://github.com/ylimecc/Bisory/releases/download/v1.8.0/Bisory-Portable-1.8.0.exe" title="Bisory-Portable-1.8.0.exe · 72 MB" data-i18n="dl2">versión portátil</a><span class="sep">·</span><a href="https://github.com/ylimecc/Bisory/releases/download/v1.8.0/Bisory-1.8.0-Mac.dmg" title="Bisory-1.8.0-Mac.dmg · 117 MB · Mac con chip de Apple, macOS 13 o posterior" data-i18n="dl3">Mac</a><span class="sep">·</span><span class="mono">v1.8.0</span>
       </p>
       <ul class="trust">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="tr1">Sin registro</span></li>
@@ -496,7 +496,7 @@
         </details>
         <details>
           <summary data-i18n="q3">¿Qué versión me conviene?</summary>
-          <div class="a" data-i18n-html="a3"><strong>Microsoft Store</strong> (recomendada): se instala y se actualiza sola, sin avisos de Windows. <strong>Instalador</strong>: funciona igual, pero las actualizaciones se descargan manualmente. <strong>Versión portátil</strong>: un solo archivo que se abre sin instalar nada, útil para llevarlo en una memoria USB.</div>
+          <div class="a" data-i18n-html="a3"><strong>Microsoft Store</strong> (recomendada): se instala y se actualiza sola, sin avisos de Windows. <strong>Instalador</strong>: funciona igual, pero las actualizaciones se descargan manualmente. <strong>Versión portátil</strong>: un solo archivo que se abre sin instalar nada, útil para llevarlo en una memoria USB. <strong>Mac</strong> (chip de Apple, macOS 13 o posterior): abre el archivo, arrastra Bisory a Aplicaciones y, la primera vez, ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir de todos modos».</div>
         </details>
         <details>
           <summary data-i18n="q4">¿Dónde se guardan mis videos y capturas?</summary>
@@ -519,7 +519,7 @@
       <a href="terminos.html" data-i18n="ft5">Términos</a>
       <a href="https://ko-fi.com/ylimec" rel="noopener" data-i18n="ft6">Apoyar en Ko-fi</a>
     </nav>
-    <p class="legal" data-i18n="legal">Bisory no está afiliado a Nintendo, Sony ni Microsoft. Los nombres de las consolas son marcas de sus respectivos titulares y se mencionan únicamente para indicar compatibilidad.</p>
+    <p class="legal" data-i18n="legal">Bisory no está afiliado a Nintendo, Sony, Microsoft ni Apple. Los nombres de las consolas son marcas de sus respectivos titulares y se mencionan únicamente para indicar compatibilidad.</p>
   </footer>
 </div>
 
@@ -528,7 +528,7 @@
 const STRINGS = {
   es: {
     navdl:"Descargar",
-    eyebrow:"Para Windows · Gratis",
+    eyebrow:"Para Windows y Mac · Gratis",
     h1:"Tu consola,<br><em>en tu monitor.</em>",
     lead:"Juega Nintendo Switch, PlayStation o Xbox en el monitor de tu computadora con una capturadora USB. Bisory está listo en cuanto lo abres, sin programas adicionales. Y si ocurre una gran jugada, <kbd>Ctrl</kbd>+<kbd>F12</kbd> guarda <strong>el último minuto de juego</strong>.",
     cta:"Descargar en Microsoft Store",
@@ -536,6 +536,7 @@ const STRINGS = {
     alt:"Otras descargas:",
     dl1:"instalador",
     dl2:"versión portátil",
+    dl3:"Mac",
     tr1:"Sin registro",
     tr2:"Sin anuncios",
     tr3:"Funciona sin internet",
@@ -581,7 +582,7 @@ const STRINGS = {
     q2:"¿Qué capturadora necesito?",
     a2:"Cualquier capturadora USB con entrada HDMI. Bisory se probó con modelos económicos con chip <code>MS2130</code>, en Full HD a 60 cuadros por segundo. Si tu computadora tiene puertos USB 3.0 (suelen ser de color azul), conéctala en uno de ellos.",
     q3:"¿Qué versión me conviene?",
-    a3:"<strong>Microsoft Store</strong> (recomendada): se instala y se actualiza sola, sin avisos de Windows. <strong>Instalador</strong>: funciona igual, pero las actualizaciones se descargan manualmente. <strong>Versión portátil</strong>: un solo archivo que se abre sin instalar nada, útil para llevarlo en una memoria USB.",
+    a3:"<strong>Microsoft Store</strong> (recomendada): se instala y se actualiza sola, sin avisos de Windows. <strong>Instalador</strong>: funciona igual, pero las actualizaciones se descargan manualmente. <strong>Versión portátil</strong>: un solo archivo que se abre sin instalar nada, útil para llevarlo en una memoria USB. <strong>Mac</strong> (chip de Apple, macOS 13 o posterior): abre el archivo, arrastra Bisory a Aplicaciones y, la primera vez, ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir de todos modos».",
     q4:"¿Dónde se guardan mis videos y capturas?",
     a4:"En tu carpeta de <strong>Descargas</strong>. Para usar otra, abre Ajustes y selecciona «Cambiar carpeta».",
     q5:"¿Hay retraso en la imagen?",
@@ -591,12 +592,12 @@ const STRINGS = {
     ft4:"Privacidad",
     ft5:"Términos",
     ft6:"Apoyar en Ko-fi",
-    legal:"Bisory no está afiliado a Nintendo, Sony ni Microsoft. Los nombres de las consolas son marcas de sus respectivos titulares y se mencionan únicamente para indicar compatibilidad.",
+    legal:"Bisory no está afiliado a Nintendo, Sony, Microsoft ni Apple. Los nombres de las consolas son marcas de sus respectivos titulares y se mencionan únicamente para indicar compatibilidad.",
     title:"Bisory: tu consola en tu monitor"
   },
   en: {
     navdl:"Download",
-    eyebrow:"For Windows · Free",
+    eyebrow:"For Windows and Mac · Free",
     h1:"Your console,<br><em>on your monitor.</em>",
     lead:"Play Nintendo Switch, PlayStation or Xbox on your computer monitor with a USB capture card. Bisory is ready as soon as you open it, with no extra software. And when a great play happens, <kbd>Ctrl</kbd>+<kbd>F12</kbd> saves <strong>the last minute of gameplay</strong>.",
     cta:"Get it on Microsoft Store",
@@ -604,6 +605,7 @@ const STRINGS = {
     alt:"Other downloads:",
     dl1:"installer",
     dl2:"portable version",
+    dl3:"Mac",
     tr1:"No sign-up",
     tr2:"No ads",
     tr3:"Works offline",
@@ -649,7 +651,7 @@ const STRINGS = {
     q2:"Which capture card do I need?",
     a2:"Any USB capture card with an HDMI input. Bisory was tested with affordable models using the <code>MS2130</code> chip, in Full HD at 60 frames per second. If your computer has USB 3.0 ports (they are usually blue), plug it into one of them.",
     q3:"Which version should I choose?",
-    a3:"<strong>Microsoft Store</strong> (recommended): installs and updates itself, with no Windows warnings. <strong>Installer</strong>: works the same, but you download updates manually. <strong>Portable version</strong>: a single file that opens without installing anything, handy to carry on a USB drive.",
+    a3:"<strong>Microsoft Store</strong> (recommended): installs and updates itself, with no Windows warnings. <strong>Installer</strong>: works the same, but you download updates manually. <strong>Portable version</strong>: a single file that opens without installing anything, handy to carry on a USB drive. <strong>Mac</strong> (Apple silicon, macOS 13 or later): open the file, drag Bisory to Applications and, the first time, go to System Settings → Privacy &amp; Security → «Open Anyway».",
     q4:"Where are my videos and screenshots saved?",
     a4:"In your <strong>Downloads</strong> folder. To use another one, open Ajustes (Settings) and select “Cambiar carpeta” (Change folder). The app is in Spanish.",
     q5:"Is there any delay in the picture?",
@@ -659,7 +661,7 @@ const STRINGS = {
     ft4:"Privacy",
     ft5:"Terms",
     ft6:"Support on Ko-fi",
-    legal:"Bisory is not affiliated with Nintendo, Sony or Microsoft. Console names are trademarks of their respective owners and are mentioned solely to indicate compatibility.",
+    legal:"Bisory is not affiliated with Nintendo, Sony, Microsoft or Apple. Console names are trademarks of their respective owners and are mentioned solely to indicate compatibility.",
     title:"Bisory: your console on your monitor"
   }
 };
