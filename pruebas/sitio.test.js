@@ -192,6 +192,18 @@ test("«Guardar replay» no deja en blanco la pantalla de la demostración, tamp
   }
 });
 
+test("el texto chico del botón principal tiene contraste de 4.5 o más", () => {
+  const { reglas } = abrir("index.html");
+  const regla = s => Object.assign({}, ...reglas.filter(r => !r.medio && r.sel.includes(s)).map(r => r.d));
+  const rgb = v => { const hex = v.replace(/^var\((.+)\)$/, (_, n) => regla(":root")[n]); return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); };
+  const luz = c => c.map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], .05);
+  const tinta = rgb(regla(".cta").color), opacidad = regla(".cta .s").opacity ?? 1;
+  for (const boton of [".cta", ".cta:hover"]){
+    const fondo = rgb(regla(boton).background), contraste = luz(fondo) / luz(tinta.map((x, i) => x * opacidad + fondo[i] * (1 - opacidad)));
+    assert.ok(contraste >= 4.5, boton + ": contraste de " + contraste.toFixed(2));
+  }
+});
+
 /* ---------- lo que no debe romperse al editar ---------- */
 test("cada enlace, ancla, letra e imagen local existe", () => {
   const SITIO = "https://ylimecc.github.io/Bisory/", vistos = new Set();
