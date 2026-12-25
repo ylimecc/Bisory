@@ -603,8 +603,8 @@ STRINGS.es = { title: document.title };
 document.querySelectorAll("[data-i18n],[data-i18n-html]").forEach(el => { STRINGS.es[el.getAttribute("data-i18n") || el.getAttribute("data-i18n-html")] = el.innerHTML; });
 
 const langBtn = document.getElementById("langBtn");
-let lang = "es";
-try { lang = localStorage.getItem("vs-lang") || (navigator.language||"es").slice(0,2); } catch(e){}
+let lang = (navigator.language||"es").slice(0,2);
+try { lang = localStorage.getItem("vs-lang") || lang; } catch(e){}
 if (lang !== "en") lang = "es";
 
 function apply(){

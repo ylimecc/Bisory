@@ -144,8 +144,8 @@
 /* mismo idioma que la portada: lo elegido ahí (vs-lang) o el del navegador */
 const TITLES = { es:"Términos de uso · Bisory", en:"Terms of use · Bisory" };
 const langBtn = document.getElementById("langBtn");
-let lang = "es";
-try { lang = localStorage.getItem("vs-lang") || (navigator.language||"es").slice(0,2); } catch(e){}
+let lang = (navigator.language||"es").slice(0,2);
+try { lang = localStorage.getItem("vs-lang") || lang; } catch(e){}
 if (lang !== "en") lang = "es";
 
 function apply(){

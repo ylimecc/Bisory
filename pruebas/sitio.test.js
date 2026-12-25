@@ -149,6 +149,27 @@ function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducido = fa
 }
 
 /* ---------- idiomas ---------- */
+test("el idioma es el que elegiste; si no, el del navegador, aunque bloquee el almacenamiento", () => {
+  const FRASES = {   // una frase de cada página en cada idioma
+    "index.html": { es: "Tu consola", en: "Your console" },
+    "privacidad.html": { es: "Política de privacidad", en: "Privacy policy" },
+    "terminos.html": { es: "Términos de uso", en: "Terms of use" },
+  };
+  const elegir = navegador => { const almacen = new Map(); abrir("index.html", { navegador, almacen }).clic("langBtn"); return almacen; };
+  for (const [caso, idioma, visita] of [
+    ["eligió inglés en la portada", "en", { navegador: "es-MX", almacen: elegir("es-MX") }],
+    ["eligió español en la portada", "es", { navegador: "en-US", almacen: elegir("en-US") }],
+    ["no eligió, navegador en inglés", "en", { navegador: "en-US" }],
+    ["no eligió, navegador en español", "es", { navegador: "es-MX" }],
+    ["no eligió, navegador en francés", "es", { navegador: "fr-FR" }],
+    ["almacenamiento bloqueado, navegador en inglés", "en", { navegador: "en-US", almacen: null }],
+    ["almacenamiento bloqueado, navegador en español", "es", { navegador: "es-MX", almacen: null }],
+  ]) for (const pagina of PAGINAS.slice(0, 3)){
+    const p = abrir(pagina, visita), texto = p.texto(), seLee = ["es", "en"].filter(i => texto.includes(FRASES[pagina][i]));
+    assert.deepEqual([p.idioma, ...seLee], [idioma, idioma], pagina + ": " + caso);
+  }
+});
+
 test("portada: el español que se ve es el escrito en el HTML, y el botón va al inglés y vuelve sin perderlo", () => {
   const corregido = leer("index.html").replace("Guardar replay</span>", "Guardar lo último</span>");   // una corrección hecha solo en el HTML
   const p = abrir("index.html", { cambiar: () => corregido }), html = new Nodo("documento");
