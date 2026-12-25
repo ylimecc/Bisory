@@ -526,75 +526,6 @@
 <script>
 /* ---------- idiomas ---------- */
 const STRINGS = {
-  es: {
-    navdl:"Descargar",
-    eyebrow:"Para Windows y Mac · Gratis",
-    h1:"Tu consola,<br><em>en tu monitor.</em>",
-    lead:"Juega Nintendo Switch, PlayStation o Xbox en el monitor de tu computadora con una capturadora USB. Bisory está listo en cuanto lo abres, sin programas adicionales. Y si ocurre una gran jugada, <kbd>Ctrl</kbd>+<kbd>F12</kbd> guarda <strong>el último minuto de juego</strong>.",
-    cta:"Descargar en Microsoft Store",
-    ctas:"Gratis · con actualizaciones automáticas",
-    alt:"Otras descargas:",
-    dl1:"instalador",
-    dl2:"versión portátil",
-    dl3:"Mac",
-    tr1:"Sin registro",
-    tr2:"Sin anuncios",
-    tr3:"Funciona sin internet",
-    chip:"Capturadora · 1080p · 60 fps",
-    now:"ahora",
-    save:"Guardar replay",
-    toast:"Replay guardado (60 s)",
-    s1label:"Cómo se conecta",
-    s1title:"Solo necesitas dos cables",
-    s1p:"Después, abre Bisory y selecciona <strong>«Conectar capturadora»</strong>. La imagen y el sonido se detectan automáticamente.",
-    n1:"Tu consola",
-    n2:"Capturadora USB",
-    n3:"Bisory en tu computadora",
-    pcnote:"<strong>¿Juegas en la computadora?</strong> Con «Grabar mi PC» puedes grabar tus partidas sin capturadora.",
-    s2label:"Funciones",
-    s2title:"Todo en una ventana",
-    s2p:"Lo necesario para jugar y guardar tus mejores momentos, sin configuraciones complicadas.",
-    f1t:"Replay instantáneo",
-    f1p:"Bisory conserva siempre el último minuto de juego. Presiona <kbd>Ctrl</kbd>+<kbd>F12</kbd> y se guarda como video.",
-    f2t:"Grabar mi PC",
-    f2p:"Graba tu pantalla o la ventana de un juego con todo su sonido, incluso con Bisory minimizado.",
-    pc1:"Pantalla principal",
-    pc2:"Tu juego",
-    pc3:"Navegador",
-    f3t:"Videos y capturas",
-    f3p:"Graba videos con Ctrl+F11 y toma capturas con F12. Se guardan en tu carpeta de Descargas o en la que prefieras.",
-    f4t:"Ventana mini",
-    f4p:"Mantén el juego en una esquina de la pantalla mientras usas otras aplicaciones.",
-    f5t:"Estilo retro",
-    f5p:"Un efecto de televisión antigua para revivir los juegos de los noventa, además de cuatro temas de color.",
-    f6t:"Siempre visible",
-    f6p:"Mantén Bisory por encima de las demás ventanas con un solo clic.",
-    s3label:"Atajos de teclado",
-    s3title:"Funcionan mientras juegas",
-    s3p:"No necesitas salir del juego ni cambiar de ventana.",
-    k1:"Guardar el último minuto",
-    k2:"Tomar una captura de pantalla",
-    k3:"Iniciar o detener una grabación",
-    s4label:"Preguntas frecuentes",
-    s4title:"Antes de descargar",
-    q1:"¿Windows muestra una advertencia al abrir Bisory?",
-    a1:"Solo si usas el instalador o la versión portátil, porque todavía no tienen firma digital. Para continuar, selecciona <strong>«Más información»</strong> y después <strong>«Ejecutar de todas formas»</strong>. La versión de Microsoft Store no muestra este aviso.",
-    q2:"¿Qué capturadora necesito?",
-    a2:"Cualquier capturadora USB con entrada HDMI. Bisory se probó con modelos económicos con chip <code>MS2130</code>, en Full HD a 60 cuadros por segundo. Si tu computadora tiene puertos USB 3.0 (suelen ser de color azul), conéctala en uno de ellos.",
-    q3:"¿Qué versión me conviene?",
-    a3:"<strong>Microsoft Store</strong> (recomendada): se instala y se actualiza sola, sin avisos de Windows. <strong>Instalador</strong>: funciona igual, pero las actualizaciones se descargan manualmente. <strong>Versión portátil</strong>: un solo archivo que se abre sin instalar nada, útil para llevarlo en una memoria USB. <strong>Mac</strong> (chip de Apple, macOS 13 o posterior): abre el archivo, arrastra Bisory a Aplicaciones y, la primera vez, ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir de todos modos».",
-    q4:"¿Dónde se guardan mis videos y capturas?",
-    a4:"En tu carpeta de <strong>Descargas</strong>. Para usar otra, abre Ajustes y selecciona «Cambiar carpeta».",
-    q5:"¿Hay retraso en la imagen?",
-    a5:"El retraso lo determina la capturadora, no Bisory. Con un modelo MS2130 es de unas décimas de segundo, suficiente para juegos de aventura, de plataformas o para jugar de forma casual. En juegos de pelea competitivos conviene jugar en la televisión y usar Bisory solo para grabar.",
-    ft1:"Todas las versiones",
-    ft3:"Reportar un problema",
-    ft4:"Privacidad",
-    ft5:"Términos",
-    ft6:"Apoyar en Ko-fi",
-    legal:"Bisory no está afiliado a Nintendo, Sony, Microsoft ni Apple. Los nombres de las consolas son marcas de sus respectivos titulares y se mencionan únicamente para indicar compatibilidad.",
-    title:"Bisory: tu consola en tu monitor"
-  },
   en: {
     navdl:"Download",
     eyebrow:"For Windows and Mac · Free",
@@ -665,6 +596,9 @@ const STRINGS = {
     title:"Bisory: your console on your monitor"
   }
 };
+/* el español es el texto del HTML: se lee una vez, antes de cambiar nada */
+STRINGS.es = { title: document.title };
+document.querySelectorAll("[data-i18n],[data-i18n-html]").forEach(el => { STRINGS.es[el.getAttribute("data-i18n") || el.getAttribute("data-i18n-html")] = el.innerHTML; });
 
 const langBtn = document.getElementById("langBtn");
 let lang = "es";

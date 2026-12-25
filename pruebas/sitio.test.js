@@ -149,6 +149,19 @@ function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducido = fa
 }
 
 /* ---------- idiomas ---------- */
+test("portada: el español que se ve es el escrito en el HTML, y el botón va al inglés y vuelve sin perderlo", () => {
+  const corregido = leer("index.html").replace("Guardar replay</span>", "Guardar lo último</span>");   // una corrección hecha solo en el HTML
+  const p = abrir("index.html", { cambiar: () => corregido }), html = new Nodo("documento");
+  html.innerHTML = corregido;
+  const seLee = n => p.texto(n).split("\n").filter(r => r.trim()), escrito = seLee(html.todos.find(n => n.tag === "body"));
+  assert.ok(escrito.join().includes("Guardar lo último"));
+  assert.deepEqual(seLee(), escrito);
+  p.clic("langBtn");
+  assert.ok(seLee().join().includes("Save replay"));
+  p.clic("langBtn");
+  assert.deepEqual(seLee(), escrito);
+});
+
 test("cada texto existe en los dos idiomas", () => {
   const { es, en } = vm.runInContext("STRINGS", abrir("index.html").g);
   assert.deepEqual(Object.keys(es).sort(), Object.keys(en).sort());
