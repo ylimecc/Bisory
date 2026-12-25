@@ -17,7 +17,7 @@
     <a class="brand" href="./"><span class="dot-l"></span>BISORY<span class="dot-r"></span></a>
     <div class="top-actions">
       <a class="top-link gh" href="https://github.com/ylimecc/Bisory" rel="noopener">GitHub</a>
-      <button class="lang-btn" id="langBtn" aria-label="Switch language">EN</button>
+      <button class="lang-btn" id="langBtn">EN</button>
       <a class="top-link top-cta" href="https://apps.microsoft.com/detail/9PN1XST1QHBF" rel="noopener"><span lang="es">Descargar</span><span lang="en">Download</span></a>
     </div>
   </header>
@@ -160,6 +160,7 @@ function apply(){
   document.documentElement.lang = lang;
   document.title = TITLES[lang];
   langBtn.textContent = lang === "es" ? "EN" : "ES";
+  langBtn.setAttribute("aria-label", lang === "es" ? "EN, cambiar a inglés" : "ES, switch to Spanish");
 }
 langBtn.addEventListener("click", ()=>{
   lang = lang === "es" ? "en" : "es";

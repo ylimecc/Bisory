@@ -332,7 +332,7 @@
     <a class="brand" href="#" aria-label="Bisory"><span class="dot-l"></span>BISORY<span class="dot-r"></span></a>
     <div class="top-actions">
       <a class="top-link gh" href="https://github.com/ylimecc/Bisory" rel="noopener">GitHub</a>
-      <button class="lang-btn" id="langBtn" aria-label="Switch language">EN</button>
+      <button class="lang-btn" id="langBtn">EN</button>
       <a class="top-link top-cta" href="https://apps.microsoft.com/detail/9PN1XST1QHBF" rel="noopener" data-i18n="navdl">Descargar</a>
     </div>
   </header>
@@ -349,7 +349,7 @@
       </a>
       <p class="alt-dl">
         <span data-i18n="alt">Otras descargas:</span>
-        <a href="https://github.com/ylimecc/Bisory/releases/download/v1.9.0/Bisory-Setup-1.9.0.exe" title="Bisory-Setup-1.9.0.exe · 72 MB" data-i18n="dl1">instalador</a><span class="sep">·</span><a href="https://github.com/ylimecc/Bisory/releases/download/v1.9.0/Bisory-Portable-1.9.0.exe" title="Bisory-Portable-1.9.0.exe · 72 MB" data-i18n="dl2">versión portátil</a><span class="sep">·</span><a href="https://github.com/ylimecc/Bisory/releases/download/v1.9.0/Bisory-1.9.0-Mac.dmg" title="Bisory-1.9.0-Mac.dmg · 117 MB · Mac con chip de Apple, macOS 13 o posterior" data-i18n="dl3">Mac</a><span class="sep">·</span><span class="mono">v1.9.0</span>
+        <a href="https://github.com/ylimecc/Bisory/releases/download/v1.9.0/Bisory-Setup-1.9.0.exe" title="Bisory-Setup-1.9.0.exe · 72 MB" data-i18n="dl1">instalador</a><span class="sep">·</span><a href="https://github.com/ylimecc/Bisory/releases/download/v1.9.0/Bisory-Portable-1.9.0.exe" title="Bisory-Portable-1.9.0.exe · 72 MB" data-i18n="dl2">versión portátil</a><span class="sep">·</span><a href="https://github.com/ylimecc/Bisory/releases/download/v1.9.0/Bisory-1.9.0-Mac.dmg" title="Bisory-1.9.0-Mac.dmg · 117 MB · Apple M1+ · macOS 13+" data-i18n="dl3">Mac</a><span class="sep">·</span><span class="mono">v1.9.0</span>
       </p>
       <ul class="trust">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="tr1">Sin registro</span></li>
@@ -358,7 +358,7 @@
       </ul>
     </div>
 
-    <figure class="demo" aria-label="Demostración: la ventana de Bisory mostrando un juego, con el replay de los últimos 60 segundos">
+    <figure class="demo" aria-labelledby="demoLabel">
       <div class="demo-bar" aria-hidden="true"><b>Bisory</b><span class="demo-chip" data-i18n="chip">Capturadora · 1080p · 60 fps</span></div>
       <div class="demo-screen" id="demoScreen">
         <canvas id="demoCanvas" width="534" height="300" aria-hidden="true"></canvas>
@@ -372,6 +372,7 @@
         </div>
         <button class="demo-save" id="demoSave" type="button"><span data-i18n="save">Guardar replay</span> <kbd>Ctrl+F12</kbd></button>
       </div>
+      <span id="demoLabel" hidden data-i18n="demolabel">Demostración: la ventana de Bisory mostrando un juego, con el replay de los últimos 60 segundos</span>
       <span id="demoToastText" hidden data-i18n="toast">Replay guardado (60 s)</span>
     </figure>
   </main>
@@ -544,6 +545,7 @@ const STRINGS = {
     now:"now",
     save:"Save replay",
     toast:"Replay saved (60 s)",
+    demolabel:"Demo: the Bisory window showing a game, with the replay of the last 60 seconds",
     s1label:"How it connects",
     s1title:"All you need is two cables",
     s1p:"Then open Bisory and select <strong>“Conectar capturadora”</strong> (Connect capture card). The picture and sound are detected automatically.",
@@ -610,6 +612,7 @@ function apply(){
   document.documentElement.lang = lang;
   document.title = t.title;
   langBtn.textContent = lang === "es" ? "EN" : "ES";
+  langBtn.setAttribute("aria-label", lang === "es" ? "EN, cambiar a inglés" : "ES, switch to Spanish");
   document.querySelectorAll("[data-i18n],[data-i18n-html]").forEach(el => {
     const k = el.getAttribute("data-i18n") || el.getAttribute("data-i18n-html");
     if (t[k] !== undefined) el.innerHTML = t[k];

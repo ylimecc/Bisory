@@ -173,6 +173,17 @@ test("cada texto existe en los dos idiomas", () => {
   }
 });
 
+test("el botón de idioma se anuncia con lo que muestra, y en inglés ninguna descripción queda en español", () => {
+  for (const pagina of PAGINAS) for (const navegador of ["es-MX", "en-US"]){
+    const p = abrir(pagina, { navegador }), boton = p.id("langBtn"), demo = p.raiz.todos.find(n => n.className === "demo");
+    const nombre = n => n.atributos["aria-labelledby"] ? p.id(n.atributos["aria-labelledby"]).textContent : n.atributos["aria-label"];
+    if (boton) assert.match(nombre(boton), navegador === "es-MX" ? /^EN, .*inglés/ : /^ES, .*Spanish/);
+    if (demo) assert.match(nombre(demo), navegador === "es-MX" ? /^Demostración: / : /^Demo: /);
+    if (navegador === "en-US") for (const n of p.raiz.todos) for (const t of [nombre(n), n.atributos.title])
+      assert.doesNotMatch(t ?? "", /[áéíóúñ¿¡«]|\b(con|de|la|el|los|un|una)\b/i, pagina);
+  }
+});
+
 /* ---------- portada ---------- */
 test("«Guardar replay» no deja en blanco la pantalla de la demostración, tampoco con «reducir movimiento»", () => {
   for (const reducido of [false, true]){
