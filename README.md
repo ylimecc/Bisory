@@ -33,6 +33,6 @@ If Windows SmartScreen shows a warning: **More info → Run anyway**. It appears
 
 ---
 
-© 2026 Dr. RE · Gratis para uso personal / Free for personal use
+© 2026 Ylimec · Gratis para uso personal / Free for personal use
 
 *Bisory is not affiliated with, endorsed by, or sponsored by Nintendo, Sony Interactive Entertainment, Microsoft, or Apple. All console names are trademarks of their respective owners and are mentioned solely to indicate compatibility.*

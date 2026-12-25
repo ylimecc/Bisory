@@ -340,3 +340,9 @@ test("ningún texto público lleva guiones largos", () => {
   assert.ok(textos.includes("GAME OVER") && textos.includes("Download"));
   assert.deepEqual(textos.filter(t => /[\u2012-\u2015]/.test(t)), []);
 });
+
+test("los créditos dicen «© 2026 Ylimec» en cada página y en el README", () => {
+  const textos = { "README.md": fs.readFileSync(path.join(DOCS, "../README.md"), "utf8") };
+  for (const pagina of PAGINAS) textos[pagina] = abrir(pagina).texto();
+  for (const [donde, t] of Object.entries(textos)) assert.deepEqual(t.match(/©.{0,12}/g), ["© 2026 Ylimec"], donde);
+});
