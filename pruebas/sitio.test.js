@@ -1,0 +1,201 @@
+/* Pruebas del sitio: corren los guiones reales de docs/ en un navegador de mentira muy chico y revisan
+   lo que vería una persona. Sin dependencias: node --test desde la raíz del repo.
+   GitHub Pages solo publica docs/, así que esta carpeta no llega al sitio. */
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const DOCS = path.join(__dirname, "..", "docs");
+const PAGINAS = ["index.html", "privacidad.html", "terminos.html", "404.html"];
+const leer = archivo => fs.readFileSync(path.join(DOCS, archivo), "utf8");
+
+/* ---------- el HTML como árbol: solo lo que usan estas páginas ---------- */
+const SIN_CIERRE = /^(meta|link|base|br)$/;
+const EN_LINEA = /^(a|b|br|button|code|em|i|kbd|span|strong)$/;
+const ENTIDADES = { amp: "&", middot: "·", iexcl: "¡", larr: "←" };
+const decodificar = t => t.replace(/&(?:#(\d+)|(\w+));/g, (todo, n, nombre) =>
+  n ? String.fromCodePoint(n) : ENTIDADES[nombre] ?? assert.fail("entidad que la prueba no conoce: " + todo));
+
+class Nodo {
+  constructor(tag, atributos = {}){ Object.assign(this, { tag, atributos, hijos: [], oyentes: {} }); }   // hijos: nodos y textos
+  getAttribute(n){ return this.atributos[n] ?? null; }
+  setAttribute(n, v){ this.atributos[n] = v; }
+  addEventListener(tipo, f){ this.oyentes[tipo] = f; }
+  appendChild(h){ h.padre = this; this.hijos.push(h); }
+  remove(){ this.padre.hijos.splice(this.padre.hijos.indexOf(this), 1); }
+  get children(){ return this.hijos.filter(h => h.tag); }
+  get todos(){ return this.children.flatMap(h => [h, ...h.todos]); }
+  get textContent(){ return this.hijos.map(h => h.tag ? h.textContent : decodificar(h)).join(""); }
+  set textContent(t){ this.hijos = [t]; }
+  get outerHTML(){
+    const atributos = Object.entries(this.atributos).map(([n, v]) => ` ${n}="${v}"`).join("");
+    return `<${this.tag}${atributos}>` + (SIN_CIERRE.test(this.tag) ? "" : `${this.innerHTML}</${this.tag}>`);
+  }
+  get innerHTML(){ return this.hijos.map(h => h.tag ? h.outerHTML : h).join(""); }
+  set innerHTML(html){
+    this.hijos = [];
+    const abiertos = [this]; let leido = 0;
+    // comentario o doctype | script o style entero | cierre | apertura | texto
+    const PIEZA = /<!--[^]*?-->|<!DOCTYPE[^>]*>|<(script|style)([^>]*)>([^]*?)<\/\1>|<\/([\w-]+)>|<([\w-]+)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*(\/?)>|[^<]+/g;
+    for (const [todo, crudo, atrCrudo, codigo, cierre, tag, atr, sola] of html.matchAll(PIEZA)){
+      leido += todo.length;
+      if (cierre) assert.equal(cierre, abiertos.pop().tag, "etiqueta mal cerrada");
+      else if (crudo || tag){
+        const atributos = [...(atrCrudo ?? atr).matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map(([, a, v = ""]) => [a, v]);
+        const n = new Nodo(crudo || tag, Object.fromEntries(atributos));
+        abiertos.at(-1).appendChild(n);
+        if (crudo) n.hijos.push(codigo); else if (!sola && !SIN_CIERRE.test(tag)) abiertos.push(n);
+      }
+      else if (todo[0] !== "<") abiertos.at(-1).hijos.push(todo);
+    }
+    assert.ok(leido === html.length && abiertos.length === 1, "HTML que la prueba no entiende");
+  }
+  get classList(){
+    const c = new Set((this.className || "").split(" ")), guardar = () => { this.className = [...c].join(" "); };
+    const toggle = (x, si) => { si ? c.add(x) : c.delete(x); guardar(); };
+    return { toggle, add: x => toggle(x, true), remove: x => toggle(x, false) };
+  }
+}
+for (const [prop, atr] of Object.entries({ lang: "lang", href: "href", src: "src", className: "class" }))
+  Object.defineProperty(Nodo.prototype, prop, { get(){ return this.atributos[atr]; }, set(v){ this.atributos[atr] = v; } });
+
+/* ---------- la hoja de estilo como lista de reglas ---------- */
+function leerCss(css, medio = ""){
+  return [...css.replace(/\/\*[^]*?\*\//g, "").matchAll(/([^{}]+)\{((?:[^{}]|\{[^{}]*\})*)\}/g)].flatMap(([, sel, cuerpo]) => {
+    sel = sel.trim();
+    if (sel.startsWith("@media")) return leerCss(cuerpo, sel);
+    const d = Object.fromEntries([...cuerpo.matchAll(/([\w-]+)\s*:\s*([^;{}]+)/g)].map(([, prop, v]) => [prop, v.trim()]));
+    return { medio, sel: sel.split(/\s*,\s*/), cuerpo, d };
+  });
+}
+
+/* ---------- abrir una página y correr sus guiones ---------- */
+const CUADRO = 16;   // ms entre cuadros; entero, para que todos los pasos del juego midan exactamente lo mismo
+const azar = s => () => {   // Math.random con semilla (mulberry32): cada prueba repite siempre las mismas partidas
+  s = s + 0x6D2B79F5 | 0;
+  let t = Math.imul(s ^ s >>> 15, 1 | s);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+
+// almacen es el localStorage de la visita; null = el navegador lo bloquea. cambiar edita el HTML antes de abrirlo
+function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducido = false, tactil = false, semilla = 1, cambiar = h => h } = {}){
+  const raiz = new Nodo("documento"); raiz.innerHTML = cambiar(leer(pagina));
+  const etiqueta = t => raiz.todos.find(n => n.tag === t), id = i => raiz.todos.find(n => n.atributos.id === i) ?? null;
+  const pantalla = [], sonidos = [], servicios = [], ventana = {}, relojes = new Map();
+  let ahora = 0, cuadros = [], turno = 0;
+  const lienzo = { setTransform(){}, fillRect(){}, clearRect(){ pantalla.length = 0; }, fillText(t){ pantalla.push(t); } };
+  for (const c of raiz.todos.filter(n => n.tag === "canvas"))
+    Object.assign(c, { clientWidth: 760, getContext: () => lienzo, toDataURL: () => "data:," });
+  const g = {
+    document: {
+      documentElement: etiqueta("html"), getElementById: id, querySelector: etiqueta, createElement: t => new Nodo(t), addEventListener(){},
+      querySelectorAll: sel => raiz.todos.filter(n => sel.split(",").some(s => s.slice(1, -1) in n.atributos)),   // solo se piden atributos
+      get title(){ return etiqueta("title").textContent; }, set title(t){ etiqueta("title").textContent = t; },
+    },
+    get localStorage(){
+      if (!almacen) throw new Error("SecurityError");
+      return { getItem: k => almacen.get(k) ?? null, setItem: (k, v) => almacen.set(k, String(v)) };
+    },
+    navigator: { language: navegador, serviceWorker: { register: f => servicios.push(f) } },
+    location: { hostname: "ylimecc.github.io", pathname: "/Bisory/" + pagina },
+    matchMedia: q => ({ matches: q.includes("reduced-motion") ? reducido : tactil }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+    addEventListener: (tipo, f) => { ventana[tipo] = f; },
+    performance: { now: () => ahora },
+    requestAnimationFrame: f => cuadros.push(f),
+    setTimeout: (f, ms) => { relojes.set(++turno, { f, cuando: ahora + ms }); return turno; },
+    clearTimeout: n => { relojes.delete(n); },
+    Math: Object.create(Math, { random: { value: azar(semilla) } }),
+    Image: function(){ return new Nodo("img"); },
+    IntersectionObserver: class { observe(){} },
+    AudioContext: class {
+      createOscillator(){ return { frequency: { set value(f){ sonidos.push(f); } }, connect(){}, start(){}, stop(){} }; }
+      createGain(){ return { gain: { exponentialRampToValueAtTime(){} }, connect(){} }; }
+    },
+  };
+  g.window = g;
+  vm.createContext(g);
+  for (const s of raiz.todos.filter(n => n.tag === "script"))
+    vm.runInContext(s.src ? leer(s.src) : s.hijos[0], g, { filename: s.src || pagina });
+
+  const reglas = raiz.todos.flatMap(n =>
+    n.tag === "style" ? leerCss(n.hijos[0]) : n.atributos.rel === "stylesheet" ? leerCss(leer(n.href)) : []);
+  const p = {
+    g, raiz, id, reglas, servicios,
+    pantalla, sonidos,   // lo que el juego tiene escrito en el lienzo y los tonos que ha tocado
+    get idioma(){ return etiqueta("html").lang; },
+    clic: i => id(i).oyentes.click(),
+    tecla: (code, repeat = false) => ventana.keydown({ code, repeat, preventDefault(){} }),
+    avanzar(ms){
+      for (const fin = ahora + ms; ahora < fin;){
+        ahora += CUADRO;
+        for (const [n, r] of relojes) if (r.cuando <= ahora){ relojes.delete(n); r.f(); }
+        for (const f of cuadros.splice(0)) f(ahora);
+      }
+    },
+    /* lo que se lee, un renglón por bloque: sin lo oculto y sin el idioma que la hoja de estilo esconde */
+    texto(n = etiqueta("body")){
+      if (!n.tag) return decodificar(n).replace(/\s+/g, " ");
+      const otroIdioma = `html[lang="${p.idioma}"] [lang="${n.lang}"]`;
+      if (n.tag === "script" || "hidden" in n.atributos || reglas.some(r => r.sel.includes(otroIdioma) && r.d.display === "none")) return "";
+      return n.hijos.map(h => p.texto(h)).join("") + (EN_LINEA.test(n.tag) ? "" : "\n");
+    },
+  };
+  return p;
+}
+
+/* ---------- idiomas ---------- */
+test("cada texto existe en los dos idiomas", () => {
+  const { es, en } = vm.runInContext("STRINGS", abrir("index.html").g);
+  assert.deepEqual(Object.keys(es).sort(), Object.keys(en).sort());
+  for (const pagina of ["privacidad.html", "terminos.html"]){
+    const bloques = idioma => abrir(pagina).raiz.todos.filter(n => n.lang === idioma && n.tag !== "html")
+      .map(n => [n.tag, ...n.todos.map(h => h.tag).filter(t => /^(h\d|p|li|a)$/.test(t))].join(" "));
+    assert.ok(bloques("es").length, pagina);
+    assert.deepEqual(bloques("en"), bloques("es"), pagina);
+  }
+});
+
+/* ---------- lo que no debe romperse al editar ---------- */
+test("cada enlace, ancla, letra e imagen local existe", () => {
+  const SITIO = "https://ylimecc.github.io/Bisory/", vistos = new Set();
+  const publicados = fs.readdirSync(DOCS, { recursive: true }).map(f => f.replaceAll("\\", "/"));   // GitHub distingue mayúsculas; Windows no
+  const revisar = (url, base, donde) => {
+    if (/^https?:/.test(url)) return;
+    const u = new URL(url, base), archivo = u.href.startsWith(SITIO) && (u.pathname.slice("/Bisory/".length) || "index.html");
+    assert.ok(publicados.includes(archivo), `${donde}: no existe ${url}`);
+    if (u.hash) assert.ok(abrir(archivo).id(u.hash.slice(1)), `${donde}: no existe el ancla ${url}`);
+    vistos.add(archivo);
+  };
+  for (const pagina of PAGINAS){
+    const p = abrir(pagina), urls = [...p.servicios, ...p.raiz.todos.filter(n => n.tag !== "base").flatMap(n => [n.href, n.src])].filter(Boolean);
+    // la 404 sale en cualquier ruta: sus enlaces cuelgan de <base>, la fija del HTML (sin JS) y la que calcula el guion
+    const fija = leer(pagina).match(/<base href="([^"]+)"/)?.[1];
+    const bases = fija ? [fija, p.raiz.todos.find(n => n.tag === "base").href].map(b => new URL(b, SITIO + "una/ruta/rota")) : [SITIO + pagina];
+    for (const base of bases) for (const url of urls) revisar(url, base, pagina);
+  }
+  for (const hoja of publicados.filter(f => f.endsWith(".css")))
+    for (const [, url] of leer(hoja).matchAll(/url\(([^)]+)\)/g)) revisar(url, SITIO + hoja, hoja);
+  for (const f of ["index.html", "terminos.html", "legal.css", "demo.js", "sw.js", "icon.ico", "fonts/geist.woff2"]) assert.ok(vistos.has(f), "la prueba no llegó a " + f);
+});
+
+test("ninguna página carga nada de otro servidor", () => {
+  for (const f of fs.readdirSync(DOCS, { recursive: true }).filter(f => /\.(html|css|js)$/.test(f)))
+    assert.deepEqual(leer(f).replace(/<a\s[^>]*>/g, "").match(/(https?:|["'(=]\/\/\w).{0,60}/g), null, f);   // un enlace no carga nada hasta el clic
+});
+
+test("ningún texto público lleva guiones largos", () => {
+  const textos = [fs.readFileSync(path.join(DOCS, "../README.md"), "utf8")];
+  for (const pagina of PAGINAS) for (const navegador of ["es-MX", "en-US"]) for (const tactil of [false, true]){
+    const p = abrir(pagina, { navegador, tactil });
+    if (pagina === "404.html"){ p.avanzar(50); textos.push(...p.pantalla); p.tecla("Space"); p.avanzar(5000); textos.push(...p.pantalla); }   // el juego escribe al empezar y al perder
+    for (const n of p.raiz.todos.filter(n => n.tag !== "script" && n.tag !== "style"))
+      textos.push(...n.hijos.filter(h => !h.tag).map(decodificar), ...["title", "content", "aria-label", "alt"].map(a => n.atributos[a] ?? ""));
+  }
+  assert.ok(textos.includes("GAME OVER") && textos.includes("Download"));
+  assert.deepEqual(textos.filter(t => /[\u2012-\u2015]/.test(t)), []);
+});
