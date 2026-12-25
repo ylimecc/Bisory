@@ -208,9 +208,15 @@ test("cada texto existe en los dos idiomas", () => {
 
 test("el botón de idioma se anuncia con lo que muestra, y en inglés ninguna descripción queda en español", () => {
   for (const pagina of PAGINAS) for (const navegador of ["es-MX", "en-US"]){
-    const p = abrir(pagina, { navegador }), boton = p.id("langBtn"), demo = p.raiz.todos.find(n => n.className === "demo");
+    const almacen = new Map(), p = abrir(pagina, { navegador, almacen }), boton = p.id("langBtn"), demo = p.raiz.todos.find(n => n.className === "demo");
     const nombre = n => n.atributos["aria-labelledby"] ? p.id(n.atributos["aria-labelledby"]).textContent : n.atributos["aria-label"];
-    if (boton) assert.match(nombre(boton), navegador === "es-MX" ? /^EN, .*inglés/ : /^ES, .*Spanish/);
+    if (boton) for (const idioma of navegador === "es-MX" ? ["es", "en"] : ["en", "es"]){   // al abrir y tras un clic; el segundo clic la deja como estaba
+      assert.equal(p.idioma, idioma, pagina);
+      assert.match(p.g.document.title, idioma === "es" ? /tu consola|Privacidad|Términos/ : /your console|Privacy|Terms/, pagina);
+      assert.match(nombre(boton), idioma === "es" ? /^EN, .*inglés/ : /^ES, .*Spanish/, pagina);
+      p.clic("langBtn");
+      assert.equal(abrir(pagina, { navegador, almacen }).idioma, p.idioma, pagina + ": no recuerda lo elegido");
+    }
     if (demo) assert.match(nombre(demo), navegador === "es-MX" ? /^Demostración: / : /^Demo: /);
     if (navegador === "en-US") for (const n of p.raiz.todos) for (const t of [nombre(n), n.atributos.title])
       assert.doesNotMatch(t ?? "", /[áéíóúñ¿¡«]|\b(con|de|la|el|los|un|una)\b/i, pagina);
