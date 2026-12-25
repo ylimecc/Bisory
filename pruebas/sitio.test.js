@@ -248,6 +248,21 @@ test("el texto chico del botón principal tiene contraste de 4.5 o más", () => 
   }
 });
 
+/* ---------- el juego de la 404 ---------- */
+test("404: si pierdes con la tecla de salto sostenida, el GAME OVER se queda hasta que vuelvas a presionarla", () => {
+  for (let semilla = 1; semilla <= 5; semilla++){
+    const p = abrir("404.html", { semilla }), perdio = () => p.pantalla.includes("GAME OVER");
+    const sostener = ms => { for (let t = 0; t < ms; t += 32){ p.tecla("Space", true); p.avanzar(32); } };   // el sistema repite la tecla sostenida
+    p.tecla("Space"); p.avanzar(500);
+    while (!perdio()) sostener(32);
+    assert.ok(p.sonidos.filter(f => f === 740).length > 1, "sostener la tecla debe seguir encadenando saltos");   // 740 Hz: el ladrido al saltar
+    sostener(5000);
+    assert.ok(perdio(), "la partida se reinició sola");
+    p.tecla("Space"); p.avanzar(32);
+    assert.ok(!perdio(), "una pulsación nueva debe empezar otra partida");
+  }
+});
+
 /* ---------- lo que no debe romperse al editar ---------- */
 test("cada enlace, ancla, letra e imagen local existe", () => {
   const SITIO = "https://ylimecc.github.io/Bisory/", vistos = new Set();

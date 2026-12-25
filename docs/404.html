@@ -395,7 +395,8 @@ function press(){
 }
 
 addEventListener("keydown", e => {
-  if (e.code === "Space" || e.code === "ArrowUp"){ e.preventDefault(); press(); }
+  // sostener la tecla encadena saltos, pero no reinicia: así se alcanza a leer el GAME OVER
+  if (e.code === "Space" || e.code === "ArrowUp"){ e.preventDefault(); if (!e.repeat || state === "run") press(); }
   else if (e.code === "KeyR" && state === "over") restart();
 });
 cvs.addEventListener("pointerdown", e => { e.preventDefault(); press(); });
