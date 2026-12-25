@@ -12,6 +12,10 @@
       var seg = location.pathname.split('/')[1];
       document.querySelector('base').href =
         /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/';
+      // mismo idioma que las demás páginas: el elegido (vs-lang) o el del navegador
+      var lang = (navigator.language || 'es').slice(0, 2);
+      try { lang = localStorage.getItem('vs-lang') || lang; } catch (e) {}
+      document.documentElement.lang = lang === 'en' ? 'en' : 'es';
     })();
   </script>
 
@@ -133,6 +137,9 @@
     @media (prefers-reduced-motion:reduce){
       .back,.back:hover{transition:none;transform:none}
     }
+
+    /* cada texto está en los dos idiomas; el lang de <html> decide cuál se ve (sin JS: español) */
+    html[lang="es"] [lang="en"], html[lang="en"] [lang="es"]{display:none}
   </style>
 </head>
 <body>
@@ -144,18 +151,24 @@
 
   <main>
     <h1 class="code">ERROR <span class="r">404</span></h1>
-    <p class="sub">Esta página se fue a perseguir <em>palomas</em>.</p>
+    <p class="sub">
+      <span lang="es">Esta página se fue a perseguir <em>palomas</em>.</span>
+      <span lang="en">This page ran off to chase <em>pigeons</em>.</span>
+    </p>
     <p class="lead">
-      Parece que no tienes internet o el enlace que buscas <em>no</em> existe.
-      Mientras encuentras el camino de vuelta, Benny necesita quien lo acompañe :D
+      <span lang="es">Parece que no tienes internet o el enlace que buscas <em>no</em> existe.
+      Mientras encuentras el camino de vuelta, Benny necesita quien lo acompañe :D</span>
+      <span lang="en">You seem to be offline, or the link you followed does <em>not</em> exist.
+      While you find your way back, Benny could use some company :D</span>
     </p>
 
     <div class="card">
       <canvas id="game" width="760" height="300"></canvas>
-      <p class="hint"><span class="hint-pc"><kbd>Espacio</kbd> / <kbd>&#8593;</kbd> / clic para saltar &middot; <kbd>R</kbd> reinicia &middot; </span><span class="hint-tel">Toca la pantalla para saltar &middot; </span>&iexcl;a las palomas altas NO les saltes!</p>
+      <p class="hint" lang="es"><span class="hint-pc"><kbd>Espacio</kbd> / <kbd>&#8593;</kbd> / clic para saltar &middot; <kbd>R</kbd> reinicia &middot; </span><span class="hint-tel">Toca la pantalla para saltar &middot; </span>&iexcl;a las palomas altas NO les saltes!</p>
+      <p class="hint" lang="en"><span class="hint-pc"><kbd>Space</kbd> / <kbd>&#8593;</kbd> / click to jump &middot; <kbd>R</kbd> restarts &middot; </span><span class="hint-tel">Tap the screen to jump &middot; </span>do NOT jump at the high pigeons!</p>
     </div>
 
-    <a class="back" href="./">&larr; Volver al inicio</a>
+    <a class="back" href="./">&larr; <span lang="es">Volver al inicio</span><span lang="en">Back to home</span></a>
   </main>
 
   <footer>
@@ -172,6 +185,7 @@ const ctx = cvs.getContext("2d");
 const H = 300, GROUND = 252;
 const DPR = Math.min(window.devicePixelRatio || 1, 3);
 const TOUCH = matchMedia("(pointer: coarse)").matches;
+const EN = document.documentElement.lang === "en";
 let W = 760, MAX_SPEED = 1100;
 function sizeCanvas(){
   // en pantallas chicas el mundo lógico se hace angosto (y más lento) para que todo se vea grande
@@ -452,14 +466,16 @@ function draw(){
   ctx.textAlign = "center";
   if (state === "idle"){
     ctx.font = "bold 20px " + FONT;
-    ctx.fillText(TOUCH ? "Toca la pantalla para jugar" : "Pulsa ESPACIO o haz clic para jugar", W/2, 120);
+    ctx.fillText(EN ? (TOUCH ? "Tap the screen to play" : "Press SPACE or click to play")
+                    : (TOUCH ? "Toca la pantalla para jugar" : "Pulsa ESPACIO o haz clic para jugar"), W/2, 120);
   } else if (state === "over"){
     ctx.font = "bold 28px " + FONT;
     ctx.fillText("GAME OVER", W/2, 112);
     ctx.font = "14px " + FONT;
     ctx.fillStyle = t.muted;
-    const rr = TOUCH ? "Toca para reiniciar" : "Espacio o clic para reiniciar";
-    ctx.fillText(newBest ? "¡Nuevo récord! · " + rr : rr, W/2, 140);
+    const rr = EN ? (TOUCH ? "Tap to restart" : "Space or click to restart")
+                  : (TOUCH ? "Toca para reiniciar" : "Espacio o clic para reiniciar");
+    ctx.fillText(newBest ? (EN ? "New record! · " : "¡Nuevo récord! · ") + rr : rr, W/2, 140);
   }
 
   if (deadFlash > 0){

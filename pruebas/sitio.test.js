@@ -154,6 +154,7 @@ test("el idioma es el que elegiste; si no, el del navegador, aunque bloquee el a
     "index.html": { es: "Tu consola", en: "Your console" },
     "privacidad.html": { es: "Política de privacidad", en: "Privacy policy" },
     "terminos.html": { es: "Términos de uso", en: "Terms of use" },
+    "404.html": { es: "Esta página se fue", en: "This page ran off" },
   };
   const elegir = navegador => { const almacen = new Map(); abrir("index.html", { navegador, almacen }).clic("langBtn"); return almacen; };
   for (const [caso, idioma, visita] of [
@@ -164,10 +165,21 @@ test("el idioma es el que elegiste; si no, el del navegador, aunque bloquee el a
     ["no eligió, navegador en francés", "es", { navegador: "fr-FR" }],
     ["almacenamiento bloqueado, navegador en inglés", "en", { navegador: "en-US", almacen: null }],
     ["almacenamiento bloqueado, navegador en español", "es", { navegador: "es-MX", almacen: null }],
-  ]) for (const pagina of PAGINAS.slice(0, 3)){
+  ]) for (const pagina of PAGINAS){
     const p = abrir(pagina, visita), texto = p.texto(), seLee = ["es", "en"].filter(i => texto.includes(FRASES[pagina][i]));
     assert.deepEqual([p.idioma, ...seLee], [idioma, idioma], pagina + ": " + caso);
   }
+});
+
+test("404: el juego habla el idioma de la página", () => {
+  for (const [navegador, jugar, reiniciar] of [["es-MX", /jugar/, /¡Nuevo récord! · .*reiniciar/], ["en-US", /to play/, /New record! · .*to restart/]])
+    for (const tactil of [false, true]){
+      const p = abrir("404.html", { navegador, tactil });
+      p.avanzar(50);
+      assert.match(p.pantalla.join("\n"), jugar);
+      p.tecla("Space"); p.avanzar(5000);   // un solo salto: pierde con el primer hidrante
+      assert.match(p.pantalla.join("\n"), reiniciar);
+    }
 });
 
 test("portada: el español que se ve es el escrito en el HTML, y el botón va al inglés y vuelve sin perderlo", () => {
@@ -186,7 +198,7 @@ test("portada: el español que se ve es el escrito en el HTML, y el botón va al
 test("cada texto existe en los dos idiomas", () => {
   const { es, en } = vm.runInContext("STRINGS", abrir("index.html").g);
   assert.deepEqual(Object.keys(es).sort(), Object.keys(en).sort());
-  for (const pagina of ["privacidad.html", "terminos.html"]){
+  for (const pagina of PAGINAS.slice(1)){   // las demás llevan los dos idiomas en el HTML
     const bloques = idioma => abrir(pagina).raiz.todos.filter(n => n.lang === idioma && n.tag !== "html")
       .map(n => [n.tag, ...n.todos.map(h => h.tag).filter(t => /^(h\d|p|li|a)$/.test(t))].join(" "));
     assert.ok(bloques("es").length, pagina);
