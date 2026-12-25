@@ -173,6 +173,25 @@ test("cada texto existe en los dos idiomas", () => {
   }
 });
 
+/* ---------- portada ---------- */
+test("«Guardar replay» no deja en blanco la pantalla de la demostración, tampoco con «reducir movimiento»", () => {
+  for (const reducido of [false, true]){
+    const p = abrir("index.html", { reducido });
+    p.clic("demoSave");
+    assert.equal(p.id("demoToast").textContent, "Replay guardado (60 s)");
+    p.avanzar(3000);
+    // la capa blanca es el ::before de la pantalla: se junta lo que la hoja le da, en orden y con sus !important
+    const clases = p.id("demoScreen").className.split(" "), capa = {};
+    const leToca = s => s.endsWith("::before") && s.slice(0, -8).split(".").every(c => !c || c === "*" || clases.includes(c));
+    for (const r of p.reglas) if (r.sel.some(leToca) && (!r.medio || (reducido && r.medio.includes("reduced-motion"))))
+      for (const [prop, v] of Object.entries(r.d)) if (!/!important/.test(capa[prop])) capa[prop] = v;
+    assert.equal(capa.background, "#fff", "la prueba no encontró la capa blanca");
+    const cuadros = p.reglas.find(r => r.sel[0] === "@keyframes " + capa.animation.split(" ")[0]);
+    const alFinal = /forwards/.test(capa.animation) ? cuadros.cuerpo.match(/to\{opacity:([\d.]+)/)[1] : capa.opacity ?? 1;
+    assert.equal(+alFinal, 0, "la capa blanca se queda encima" + (reducido ? " con «reducir movimiento»" : ""));
+  }
+});
+
 /* ---------- lo que no debe romperse al editar ---------- */
 test("cada enlace, ancla, letra e imagen local existe", () => {
   const SITIO = "https://ylimecc.github.io/Bisory/", vistos = new Set();
