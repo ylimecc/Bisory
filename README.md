@@ -31,6 +31,8 @@ Si Windows SmartScreen muestra un aviso al abrirlo: **Más información → Ejec
 
 If Windows SmartScreen shows a warning: **More info → Run anyway**. It appears because the executable is not code-signed. The Microsoft Store version doesn't show it.
 
+En Mac, la primera vez ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos**. / On a Mac, the first time go to **System Settings → Privacy & Security → Open Anyway**.
+
 ---
 
 © 2026 Ylimec · Gratis para uso personal / Free for personal use
