@@ -338,7 +338,7 @@ function spawn(g){
     g.obstacles.push({ type:"hyd", x: W + 40, y: GROUND - h,
                        w: n*unit + (n-1)*HYD_GAP, h, vx: 0, n, unit });
   }
-  g.gapLeft = 220 + Math.random()*240 + g.speed*0.30;
+  g.gapLeft = 60 + Math.random()*240 + g.speed*0.70;   // el salto dura ~0.66 s: la distancia crece más que él
 }
 
 /* ---------- lógica ---------- */

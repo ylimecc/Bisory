@@ -10,7 +10,7 @@ const vm = require("node:vm");
 
 const DOCS = path.join(__dirname, "..", "docs");
 const PAGINAS = ["index.html", "privacidad.html", "terminos.html", "404.html"];
-const leer = archivo => fs.readFileSync(path.join(DOCS, archivo), "utf8");
+const leer = archivo => fs.readFileSync(path.join(DOCS, archivo), "utf8").replaceAll("\r", "");   // git en Windows puede dejar CRLF
 
 /* ---------- el HTML como árbol: solo lo que usan estas páginas ---------- */
 const SIN_CIERRE = /^(meta|link|base|br)$/;
@@ -261,6 +261,44 @@ test("404: si pierdes con la tecla de salto sostenida, el GAME OVER se queda has
     p.tecla("Space"); p.avanzar(32);
     assert.ok(!perdio(), "una pulsación nueva debe empezar otra partida");
   }
+});
+
+test("404: siempre hay manera de librar los obstáculos, también a la velocidad máxima", () => {
+  // el juego vive en una función cerrada: se saca lo necesario para buscar
+  const FIN = "requestAnimationFrame(frame);\n})();", dt = CUADRO / 1000, CUADROS = 90 / dt;
+  const PIEZAS = "globalThis.J = { step, press, get game(){ return game; }, get state(){ return state; }, set state(s){ state = s; } };\n";
+  const cargar = semilla => abrir("404.html", { semilla, cambiar: h => h.replace(FIN, PIEZAS + FIN) }).g.J;
+  const alturas = [0];   // dónde va Benny en cada cuadro de un salto; el 0 es el piso
+  const medir = cargar(1); medir.press();
+  for (medir.step(dt); medir.game.dogY < 0; medir.step(dt)) alturas.push(medir.game.dogY);
+
+  /* los obstáculos no dependen de los saltos: basta llevar, cuadro por cuadro, en qué puntos de un salto
+     puede ir Benny sin haber chocado. Si no queda ninguno, nadie podía salvarse */
+  function buscarSaltos(semilla){
+    const J = cargar(semilla), poner = y => { J.state = "run"; J.game.dogY = y; J.game.vy = 0; };
+    const choca = i => { poner(alturas[i]); J.step(0); return J.state === "over"; };
+    const camino = [new Map([[0, null]])];   // por cuadro: punto del salto -> de cuál venía
+    while (camino.length <= CUADROS){
+      poner(-5000); J.step(dt);   // avanza el mundo con Benny fuera de su alcance
+      const cerca = J.game.obstacles.some(o => o.x < 200), vivos = new Map();
+      for (const i of camino.at(-1).keys()){
+        const sigue = i ? [(i + 1) % alturas.length] : camino.length === 1 ? [1] : [0, 1];   // la partida empieza saltando
+        for (const s of sigue) if (!vivos.has(s) && !(cerca && choca(s))) vivos.set(s, i);
+      }
+      assert.ok(vivos.size, `partida ${semilla}: a los ${J.game.score} puntos ya no hay salto que sirva`);
+      camino.push(vivos);
+    }
+    const saltos = new Set();
+    for (let n = CUADROS, i = camino[n].keys().next().value; n; i = camino[n--].get(i)) if (i === 1) saltos.add(n);
+    return saltos;
+  }
+  const [saltos] = Array.from({ length: 30 }, (_, i) => buscarSaltos(i + 1));
+
+  // y los de la primera partida, con el teclado y los cuadros de verdad, llegan al final sin perder
+  const p = abrir("404.html", { semilla: 1 });
+  p.avanzar(CUADRO);
+  for (let n = 1; n <= CUADROS; n++){ if (saltos.has(n)) p.tecla("Space"); p.avanzar(CUADRO); }
+  assert.ok(!p.pantalla.includes("GAME OVER") && p.pantalla[0].match(/\d+/)[0] > 1000, p.pantalla.join());
 });
 
 /* ---------- lo que no debe romperse al editar ---------- */
