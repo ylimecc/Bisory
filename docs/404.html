@@ -462,13 +462,13 @@ function draw(){
   ctx.fillStyle = t.text;
   ctx.font = "15px " + FONT;
   ctx.textAlign = "right";
-  ctx.fillText("Score: " + score + "   Best: " + best, W - 16, 30);
+  ctx.fillText((EN ? "Score: " : "Puntos: ") + score + (EN ? "   Best: " : "   Récord: ") + best, W - 16, 30);
 
   ctx.textAlign = "center";
   if (state === "idle"){
     ctx.font = "bold 20px " + FONT;
     ctx.fillText(EN ? (TOUCH ? "Tap the screen to play" : "Press SPACE or click to play")
-                    : (TOUCH ? "Toca la pantalla para jugar" : "Pulsa ESPACIO o haz clic para jugar"), W/2, 120);
+                    : (TOUCH ? "Toca la pantalla para jugar" : "Presiona ESPACIO o haz clic para jugar"), W/2, 120);
   } else if (state === "over"){
     ctx.font = "bold 28px " + FONT;
     ctx.fillText("GAME OVER", W/2, 112);

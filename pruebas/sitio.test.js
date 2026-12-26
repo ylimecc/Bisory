@@ -172,7 +172,7 @@ test("el idioma es el que elegiste; si no, el del navegador, aunque bloquee el a
 });
 
 test("404: el juego habla el idioma de la página", () => {
-  for (const [navegador, jugar, reiniciar] of [["es-MX", /jugar/, /¡Nuevo récord! · .*reiniciar/], ["en-US", /to play/, /New record! · .*to restart/]])
+  for (const [navegador, jugar, reiniciar] of [["es-MX", /Puntos: 0   Récord: 0\n.*jugar/, /¡Nuevo récord! · .*reiniciar/], ["en-US", /Score: 0   Best: 0\n.*to play/, /New record! · .*to restart/]])
     for (const tactil of [false, true]){
       const p = abrir("404.html", { navegador, tactil });
       p.avanzar(50);
