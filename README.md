@@ -35,6 +35,6 @@ En Mac, la primera vez ve a **Ajustes del Sistema → Privacidad y seguridad →
 
 ---
 
-© 2026 Ylimec · Gratis para uso personal / Free for personal use
+© 2026 Ylimec · Gratis / Free
 
 *Bisory is not affiliated with, endorsed by, or sponsored by Nintendo, Sony Interactive Entertainment, Microsoft, or Apple. All console names are trademarks of their respective owners and are mentioned solely to indicate compatibility.*
