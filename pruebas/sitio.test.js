@@ -223,6 +223,14 @@ test("el botón de idioma se anuncia con lo que muestra, y en inglés ninguna de
   }
 });
 
+test("cada atajo que enseña la portada está en el aviso de privacidad, en los dos idiomas", () => {
+  for (const navegador of ["es-MX", "en-US"]){
+    const teclas = pagina => abrir(pagina, { navegador }).texto().replaceAll(" ", "").match(/((Ctrl|Shift)\+)?F\d+/g);
+    const avisa = teclas("privacidad.html");
+    assert.deepEqual([...new Set(teclas("index.html"))].filter(t => !avisa.includes(t)), [], navegador);
+  }
+});
+
 /* ---------- portada ---------- */
 test("«Guardar replay» no deja en blanco la pantalla de la demostración, tampoco con «reducir movimiento»", () => {
   for (const reducido of [false, true]){
