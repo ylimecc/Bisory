@@ -301,6 +301,7 @@
     .hero,.sec-head,.faq{grid-template-columns:1fr;gap:36px}
     .hero{padding-top:24px}
     .bento{grid-template-columns:1fr 1fr;grid-template-areas:"replay replay" "pc pc" "clips mini" "crt crt" "zero zero"}
+    .key-row{flex-direction:column;align-items:flex-start;gap:12px}   /* junto a la tecla no cabe el texto */
   }
   @media (max-width:680px){
     .wrap{padding:0 16px}
@@ -313,7 +314,7 @@
     .t-crt{flex-direction:column;align-items:flex-start}
     .crt-swatch{width:100%;aspect-ratio:16/7}
     .keys{grid-template-columns:1fr}
-    .key-row,.key-row + .key-row{padding:18px 0;border-left:none}
+    .key-row,.key-row + .key-row{flex-direction:row;align-items:center;gap:14px;padding:18px 0;border-left:none}
     .key-row + .key-row{border-top:1px solid var(--line)}
     .demo-foot{flex-wrap:wrap}
     .buffer-wrap{order:3;flex-basis:100%}
