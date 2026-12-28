@@ -16,7 +16,7 @@ async function abre(ancho, alto) {
   const p = new Pintor(lienzo, { ruta: "/juego/img/" });
   await p.prepara();
   await p.abreLosDemas();
-  p.mide(ancho, alto, 1);
+  p.mide(ancho, alto, 1, 0);
   return p;
 }
 
