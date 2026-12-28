@@ -52,9 +52,10 @@ test("la barra nunca tapa el camino; cuando alguien juega ya no está, y el cami
     p.avanzar(16);
     return (piezas({ ...p, pista, juego: { pintor: { fino: 1 } } }, "suelo")[0].y - PAISAJES.otono.suelo.y) * 4 / 3;
   };
-  assert.ok(camino() < 279 - 9, `${camino()} y la barra empieza en 279`);
+  const va = camino();
+  assert.ok(va < 279 - 9 && va > 279 - 30, `justo arriba de la barra: va en ${va} y ella empieza en 279`);
   p.clic("#juega");
-  assert.ok(camino() > 279, `${camino()}: baja a su lugar`);
+  assert.ok(camino() > 279, "baja a su lugar");
 });
 
 test("al girar el celular a media partida, la ventana queda otra vez a la vista; si nadie juega, nada se mueve", async () => {
