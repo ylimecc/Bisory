@@ -198,8 +198,8 @@ test("las hojas, la nieve y la lluvia caen y se quedan atrás al correr; con men
 });
 
 test("cuando el tiempo regresa todo va al revés: las patas, las hojas, las rayas y la imagen, como en una cinta", async () => {
-  for (const reducido of [false, true]){
-    const p = await empieza({ reducido });
+  for (const caja of [{}, { reducido: true }, { ancho: 320, alto: 420, densidad: 1 }]){
+    const p = await empieza(caja), { reducido } = caja;
     solo(p, 1500);
     g(p).replays = 1;
     pon(p, "hidrante");
@@ -238,12 +238,13 @@ test("a medio paso, el mundo se ve igual en el mismo instante: por eso el regres
   assert.equal(foto(), antes);
 });
 
-test("si los dibujos de un mundo no llegan, se sigue en el anterior", async () => {
+test("cada imagen se pide una sola vez; si los dibujos de un mundo no llegan, se sigue en el anterior", async () => {
   const p = await empieza({ sinImagen: /nieve/ }), ve = mundo => {
     retrato(p, { mundo });
     return [...new Set(piezas(p).map(d => d.hoja).filter(h => h in PAISAJES))].join();
   };
   assert.deepEqual([0, 1, 2, 3].map(ve), ["otono", "bambu", "bambu", "ciudad"]);
+  assert.deepEqual(p.abiertas, [...new Set(p.abiertas)]);
 });
 
 /* ---------- premios, chispas y polvo ---------- */

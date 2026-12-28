@@ -28,7 +28,9 @@ const piezas = (p, cuales = "") => {
       .find(([, [a, b, c, e]]) => X >= a && X < a + c && Y >= b && Y < b + e), orilla = +(hoja === "benny");
     assert.ok(x >= a - orilla && y >= b - orilla && x + w <= a + c + orilla && y + h <= b + e + orilla,
       `${nombre} toma pixeles de otro dibujo`);
-    return { ...enChico(p, d), hoja, nombre };
+    const pieza = { ...enChico(p, d), hoja, nombre };
+    assert.deepEqual([pieza.ancho, pieza.alto], [w, h], `${nombre} se estira`);
+    return pieza;
   }).filter(d => d.nombre.startsWith(cuales));
 };
 const trazos = p => p.pista.trazos.map(t => enChico(p, t));

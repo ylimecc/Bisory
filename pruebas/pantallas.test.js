@@ -19,8 +19,7 @@ test("cada pixel sale cuadrado y parejo; donde no cabe ni el doble, se pinta má
     else assert.ok(k < 1, `${donde}: se reduce, no se amplía borroso`);
     assert.equal(p.pista.imageSmoothingEnabled, false);
     solo(p, 32);
-    for (const d of piezas(p)) assert.ok([d.x, d.y].every(Number.isInteger) && d.ancho === d.de[2] && d.alto === d.de[3],
-      `${donde}: ${d.nombre} va en pixeles enteros y a su tamaño`);
+    for (const d of piezas(p)) assert.ok([d.x, d.y].every(Number.isInteger), `${donde}: ${d.nombre} va en pixeles enteros`);
   }));
 
 test("cada pixel del dibujo mide lo más que se puede sin dejar de ver el camino", async () => {
