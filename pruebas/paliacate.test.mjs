@@ -12,7 +12,10 @@ class Pixeles {
   #pintado = new Map();
   #cajas = [];
   beginPath(){ this.#cajas = []; }
-  rect(...caja){ this.#cajas.push(caja); }
+  rect(...caja){
+    assert.ok(caja.every(v => Math.abs(v) < 1e4), `pinta en ${caja}`);   // pintar algo sin fin no terminaría nunca
+    this.#cajas.push(caja);
+  }
   fill(){
     for (const [x, y, w, h] of this.#cajas)
       for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) this.#pintado.set(i * 1000 + j, [i, j, this.fillStyle]);

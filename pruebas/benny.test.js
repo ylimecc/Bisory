@@ -3,7 +3,7 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { abre, empieza, estado, g, toca, suelta, hasta, solo, pon } = require("./jugar.js");
+const { abre, empieza, estado, g, toca, suelta, hasta, mientrasRegresa, solo, pon } = require("./jugar.js");
 const { piezas, trazos, benny, cuadro, retrato, medio, redonda } = require("./lienzo.js");
 const { BENNY } = require("../docs/juego/hojas.js"),
   { METRO } = require("../docs/juego/reglas.js"),
@@ -186,10 +186,10 @@ test("el paliacate nunca se para como antena: al caer ondea en diagonal y, cuand
   assert.ok(Math.min(...salto.map(q => q[1])) > 20);
   pon(p, "hidrante");
   hasta(p, "regresa");
-  while (estado(p) === "regresa"){
+  mientrasRegresa(p, () => {
     regreso.push(...mide());
     cuadro(p);
-  }
+  });
   assert.ok(regreso.length > 60 && alto(regreso) < 30, `al regresar sube ${alto(regreso)}`);
 });
 

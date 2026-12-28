@@ -3,7 +3,7 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { arma, abre, empieza, estado, g, leido, toca, suelta, hasta, solo, pon } = require("./jugar.js");
+const { arma, abre, empieza, estado, g, leido, toca, suelta, hasta, mientrasRegresa, solo, pon } = require("./jugar.js");
 const { piezas, trazos, benny, cuadro, retrato, medio, redonda, enCada } = require("./lienzo.js");
 const { PAISAJES } = require("../docs/juego/hojas.js"),
   { AVES, METRO } = require("../docs/juego/reglas.js"),
@@ -210,9 +210,9 @@ test("cuando el tiempo regresa todo va al revés: las patas, las hojas, las raya
     hasta(p, "golpe");
     hasta(p, "regresa");
     const L = [], X = [], rayas = [];
-    while (estado(p) === "regresa"){
+    mientrasRegresa(p, () => {
       cuadro(p);
-      if (estado(p) !== "regresa") break;
+      if (estado(p) !== "regresa") return;
       L.push(benny(p).at(-1).nombre);
       X.push(piezas(p, "suelo")[0].x);
       rayas.push(trazos(p).filter(t => t.alto === 1 && t.ancho >= 40 && t.color === "#ffffff").map(t => t.x));
@@ -220,7 +220,7 @@ test("cuando el tiempo regresa todo va al revés: las patas, las hojas, las raya
       const franjas = piezas(p, "video"), { fino } = p.juego.pintor;
       assert.equal(franjas.length, reducido ? 0 : 2, "dos franjas corridas, salvo con menos movimiento");
       for (const d of franjas) assert.deepEqual(d.de, [0, d.y, d.ancho, d.alto].map(v => v * fino), "sin deformarse");
-    }
+    });
     const patas = L.filter(n => n.startsWith("corre")).map(n => +n.at(-1));
     const pasos = patas.slice(1).map((n, i) => (n - patas[i] + 8) % 8), cuenta = L => pasos.filter(n => L.includes(n)).length;
     assert.ok(cuenta([6, 7]) > 5 && cuenta([1, 2]) === 0, `las patas corren al revés: ${patas}`);

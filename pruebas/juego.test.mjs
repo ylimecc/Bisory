@@ -340,7 +340,7 @@ test("salen todas las figuras: sueltas, en grupos de dos y de tres, y aves bajas
   for (const o of CAMINOS) {
     let mundo = 0;
     for (const { cosas, donde } of camino({ ...o, extra: 600 })) {
-      while (donde[0] > (mundo + 1) * R.TRAMO) mundo++;
+      mundo = Math.max(mundo, Math.ceil(donde[0] / R.TRAMO) - 1);
       if (!cosas[0].vx) vistas[mundo % R.MUNDOS].add(cosas.map(c => c.tipo).join("+"));
       else for (const alto of ["baja", "alta"]) if (cosas[0].y === R.VUELO[alto]) vistas[mundo % R.MUNDOS].add(alto);
       for (const c of cosas) if (c.vx) vistas[mundo % R.MUNDOS].add(c.tipo);

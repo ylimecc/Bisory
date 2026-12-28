@@ -10,10 +10,13 @@ async function arma({ opciones, ...visita } = {}){
   const juego = new Juego(p.id("juego"), opciones);
   return Object.assign(p, { juego, pista: p.uno("#juego canvas").lienzo });
 }
+/* Las imágenes de mentira llegan en seguida: si no abre a la primera, no va a abrir, y esperarlo sería para siempre. */
 async function abre(o){
   const p = await arma(o);
-  await p.juego.abre();
+  let abrio = false;
+  p.juego.abre().then(() => { abrio = true; });
   await p.respira();
+  assert.ok(abrio, "el juego no abrió");
   return p;
 }
 const estado = p => p.id("juego").dataset.estado, g = p => p.juego.partida.g,
@@ -39,6 +42,13 @@ const hasta = (p, que, ms = 20000) => {
   }
   assert.equal(estado(p), que);
 };
+// lo que dura el regreso; `cada` hace que pase cada cuadro
+const mientrasRegresa = (p, cada) => {
+  for (let i = 0; estado(p) === "regresa"; i++){
+    assert.ok(i < 600, "el regreso no termina");
+    cada();
+  }
+};
 // deja pasar el tiempo con el camino vacío; `cada` mira cada cuadro
 const solo = (p, ms, cada = () => {}) => {
   for (let t = 0; t < ms; t += 16){
@@ -56,4 +66,5 @@ const cima = (p, ms = 1000) => {
   return y;
 };
 
-module.exports = { arma, abre, empieza, estado, g, leido, luces, toca, suelta, olvida, hasta, solo, pon, cima };
+module.exports = { arma, abre, empieza, estado, g, leido, luces, toca, suelta, olvida, hasta, mientrasRegresa, solo,
+  pon, cima };

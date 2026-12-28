@@ -56,10 +56,11 @@ test("al chocar con un replay guardado, el tiempo regresa y se sigue jugando con
 });
 test("tras un primer brinco largo, chocar con lo primero que sale regresa hasta la salida", () => {
   const { p } = nueva();
+  const espera = estado => { for (let i = 0; i < 5 / DT && p.estado !== estado; i++) p.paso(DT); };
   p.pulsa();   // y no suelta: el brinco más largo
-  while (p.estado !== "regresa") p.paso(DT);
+  espera("regresa");
   assert.ok(p.g.t < 4, "ese primer golpe llega pronto");
-  while (p.estado !== "corre") p.paso(DT);
+  espera("corre");
   assert.equal(p.g.t, 0);
   assert.equal(p.g.x, 0);
 });
