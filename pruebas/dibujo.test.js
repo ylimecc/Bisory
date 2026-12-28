@@ -97,6 +97,7 @@ test("los rayos nacen en el sol, llegan al camino parejos a los dos lados y se m
       const L = trazos(p).filter(t => t.color === rayos).map(t => {
         assert.ok(Math.abs(t.y - Y) < 1 && t.x < X + 1 && t.x + t.ancho > X - 1, `${clave}: nacen en el sol`);
         assert.ok(t.y + t.alto > piso, `${clave}: llegan al camino`);
+        assert.ok(Math.hypot(t.ancho, t.alto) > 524, `${clave}: se abren al alejarse`);   // sin abrirse mediría 520
         return [X - t.x, t.x + t.ancho - X];   // hasta dónde llega a cada lado
       });
       for (const [i, [izquierda, derecha]] of L.slice(0, L.length / 2).entries())
