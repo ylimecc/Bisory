@@ -182,6 +182,6 @@ export class Sonido {
   avisa(aviso, partida) {
     if (!this.#ac) return;
     this.mundo = partida.vista.mundo;
-    Sonido.AVISOS[aviso]?.(this, this.#ac.currentTime + .01);
+    Sonido.AVISOS[aviso](this, this.#ac.currentTime + .01);
   }
 }
