@@ -36,6 +36,22 @@ const pico = (g, seg, opciones) => {
   return m;
 };
 
+/* ---------- la salida ---------- */
+test("se empieza en el camino, con un replay y lo demás en cero; nadie brinca sin que lo pidan", () => {
+  const g = R.nueva();
+  for (const n of ["t", "x", "y", "vy", "turbo", "gracia", "carga", "huesos", "extra", "puntos", "mundo"]) assert.equal(g[n], 0, n);
+  assert.deepEqual([g.vivo, g.piso, g.replays], [true, true, 1]);
+  assert.equal(pico(g, 1), 0);
+});
+test("mientras más corre, más aprisa van las patas", () => {
+  const dibujos = v => {   // por segundo
+    const g = Object.assign(vacia(), { v });
+    R.paso(g, 1 / HZ);
+    return g.zancada * HZ;
+  };
+  assert.ok(dibujos(7) > 14 && dibujos(17) > dibujos(7) + 5 && dibujos(17) < 28, `${dibujos(7)} y ${dibujos(17)}`);
+});
+
 /* ---------- el salto ---------- */
 test("dejar la tecla hace un salto más alto que un toque, y los dos regresan al camino", () => {
   const salto = soltar => {
@@ -186,6 +202,7 @@ test("caer sobre un ave la libra, rebota y da puntos; con lo demás, o de otra f
   }
   for (const [que, tipo, benny] of [["un hidrante no rebota", "hidrante", { y: .8 }],
     ["de subida choca", "paloma", { y: .1, vy: 1 }], ["por debajo choca", "paloma", { y: .3 }],
+    ["de lado choca", "paloma", { y: R.VUELO.baja + R.CAJAS.paloma[1] * .2, vy: -1 }],
     ["corriendo choca", "paloma", { y: 0, vy: 0, piso: true }]]) assert.equal(encima(tipo, benny).g.vivo, false, que);
 });
 test("lo que choca es más chico que lo que se ve, para que nunca se sienta injusto", () => {
