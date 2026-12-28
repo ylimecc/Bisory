@@ -12,3 +12,4 @@ visor.html
 package.json
 package-lock.json
 build/
+__pycache__/
