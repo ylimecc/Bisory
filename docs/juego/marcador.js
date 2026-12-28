@@ -41,13 +41,13 @@ const PLANTILLA = `
   <span class="j-replays" data-j="replays" aria-hidden="true">${"<i></i>".repeat(REPLAYS)}</span>
   <span class="j-huesos" data-j="huesos" aria-hidden="true">${"<i></i>".repeat(HUESOS)}</span>
 </div>
+<div class="j-turbo" data-j="turbo" aria-hidden="true">${etiqueta("TURBO", "")}<i></i></div>
 <div class="j-botones">
   <p class="j-puntos vidrio" aria-hidden="true"><b data-j="puntos">0</b><span data-j="record"></span></p>
   ${boton("suena", ICONOS.sonido + oculto("Sonido", "Sound"), "j-boton vidrio")}
   ${boton("para", ICONOS.pausa + oculto("Pausa", "Pause"), "j-boton vidrio")}
   ${boton("salir", ICONOS.cierra + oculto("Dejar de jugar", "Stop playing"), "j-boton vidrio")}
 </div>
-<div class="j-turbo" data-j="turbo" aria-hidden="true">${etiqueta("TURBO", "")}<i></i></div>
 <p class="j-letrero" data-j="letrero" aria-hidden="true"></p>
 ${etiqueta(ICONOS.regresa + "REPLAY", "j-regresa")}
 ${etiqueta(dos("REPETICIÓN", "INSTANT REPLAY"), "j-repite")}

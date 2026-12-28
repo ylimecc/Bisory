@@ -7,14 +7,17 @@
 .juego[data-modo=tuyo] { touch-action: none; cursor: pointer; }
 .juego[data-modo=solo] .j-capa { display: none; }
 .juego:focus { outline: none; }
-.j-capa { position: absolute; inset: 0; pointer-events: none; }
+/* arriba, los replays, el turbo y los botones van en un renglón: por eso nunca se enciman */
+.j-capa {
+  position: absolute; inset: 0; display: flex; align-items: start; gap: 8px; padding: 20px; pointer-events: none;
+}
 .j-capa button { pointer-events: auto; cursor: pointer; }
 .j-capa svg { width: 1em; height: 1em; }
 
-/* arriba: replays y huesos a la izquierda, puntos y botones a la derecha */
+/* replays y huesos */
 .j-carga {
-  position: absolute; left: 20px; top: 20px; display: grid; grid-template-columns: auto 1fr; align-items: center;
-  gap: 9px 14px; padding: 11px 16px 12px 13px; border-radius: 20px;
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 9px 14px; padding: 11px 16px 12px 13px;
+  border-radius: 20px;
 }
 .j-carga .etiqueta { padding: 0 12px; border-radius: 8px; font-size: 20px; line-height: 31px; }
 .j-replays { display: flex; gap: 7px; }
@@ -32,7 +35,7 @@
 }
 .j-puntos b { font: 800 38px/1 var(--alta); color: var(--crema); font-variant-numeric: tabular-nums; }
 .j-puntos span:empty { display: none; }
-.j-botones { position: absolute; right: 20px; top: 20px; display: flex; gap: 8px; }
+.j-botones { display: flex; gap: 8px; margin-left: auto; }
 .j-boton {
   width: 48px; height: 48px; border: 0; border-radius: 16px; display: grid; place-items: center; font-size: 24px;
   color: var(--crema);
@@ -60,13 +63,13 @@
   100% { opacity: 0; translate: -46px 0; }
 }
 .j-turbo {
-  position: absolute; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; translate: -50% -80px;
+  display: flex; align-items: center; gap: 12px; min-width: 0; height: 48px; margin-left: auto; translate: 0 -80px;
   transition: translate .5s var(--resorte);
 }
-.j-turbo.va { translate: -50% 0; }
-.j-turbo .etiqueta { background: var(--oro); color: #2b1d00; }
+.j-turbo.va { translate: 0 0; }
+.j-turbo .etiqueta { flex: none; background: var(--oro); color: #2b1d00; }
 .j-turbo i {
-  width: min(20cqw,190px); height: 12px; border-radius: 6px;
+  width: min(20cqw,190px); height: 12px; border-radius: 6px;   /* se encoge si falta lugar */
   background: linear-gradient(var(--oro) 0 0) 0/calc(var(--queda,0)*100%) 100% no-repeat rgba(16,25,38,.74);
 }
 .j-regresa,.j-repite { position: absolute; left: 50%; opacity: 0; }
@@ -84,8 +87,8 @@
 
 /* tarjetas: Benny queda siempre a la vista, a la izquierda */
 .j-tarjeta {
-  --ancho: min(420px,46cqw); --lado: 32px; --titulo: clamp(36px,5cqw,56px); --y: -50%;
-  position: absolute; right: max(76px,7cqw); top: 50%; width: var(--ancho); padding: 30px var(--lado) 28px;
+  --tarjeta: min(420px,46cqw); --aire: 32px; --titulo: clamp(36px,5cqw,56px); --y: -50%;
+  position: absolute; right: max(76px,7cqw); top: 50%; width: var(--tarjeta); padding: 30px var(--aire) 28px;
   border-radius: 34px; translate: 0 var(--y); animation: j-sube .5s var(--resorte); display: none;
 }
 @keyframes j-sube { from { opacity: 0; translate: 0 calc(var(--y) + 26px); } }
@@ -95,7 +98,7 @@
 .juego:is([data-estado=lista],[data-estado=pausa],[data-estado=fin]) :is(.j-turbo,.j-letrero) { visibility: hidden; }
 .j-tarjeta h2 { font-size: var(--titulo); line-height: .94; }
 /* el más largo, «Te ganó un hidrante», mide 7.54 veces su letra: así cabe siempre en un renglón */
-.j-final h2 { font-size: min(var(--titulo),(var(--ancho) - 2*var(--lado))/7.7); }
+.j-final h2 { font-size: min(var(--titulo),(var(--tarjeta) - 2*var(--aire))/7.7); }
 .j-tarjeta p { margin-top: 12px; font-size: 16px; line-height: 1.45; text-wrap: pretty; }
 .j-accion {
   margin-top: 20px; height: 54px; padding: 0 30px; border: 0; border-radius: 18px;
@@ -116,31 +119,40 @@
   .j-dedo { display: inline; }
 }
 
-/* de pie: los puntos bajan y las tarjetas van arriba, de lado a lado */
-@container (max-width:500px) or ((max-width:720px) and (min-height:401px)) {
-  .j-carga { left: 12px; top: 12px; padding: 9px 13px 10px 10px; border-radius: 17px; gap: 7px 11px; }
-  .j-carga .etiqueta { padding: 0 9px; font-size: 17px; line-height: 27px; }
-  .j-replays i { width: 12px; height: 12px; }
+/* el récord solo se ve donde sobra lugar; al perder siempre sale en la tarjeta */
+@container (max-width:900px) { .j-puntos span { display: none; } }
+/* en una caja chica, todo lo de arriba se encoge */
+@container (max-width:720px) or (max-height:545px) {
+  .j-capa { gap: 6px; padding: 12px; }
+  .j-carga { gap: 7px 11px; padding: 9px 13px 10px 10px; border-radius: 17px; }
+  :is(.j-carga,.j-turbo) .etiqueta { padding: 0 9px; font-size: 17px; line-height: 27px; }
   .j-replays { gap: 6px; }
-  .j-botones { right: 12px; top: 12px; gap: 6px; }
+  .j-replays i { width: 12px; height: 12px; }
+  .j-botones { gap: 6px; }
   .j-boton { width: 44px; height: 44px; border-radius: 15px; font-size: 22px; }
-  .j-puntos {
-    position: absolute; right: 0; top: 50px; height: 44px; padding: 0 14px; border-radius: 15px; font-size: 13.5px;
-    white-space: nowrap;
-  }
+  .j-puntos { height: 44px; padding: 0 14px; border-radius: 15px; }
   .j-puntos b { font-size: 32px; }
-  .j-turbo { top: 78px; left: 12px; translate: 0 -170px; }
-  .j-turbo.va { translate: 0 0; }
-  .j-turbo .etiqueta { padding: 0 9px; font-size: 17px; line-height: 27px; }
-  .j-turbo i { width: 26cqw; }
+  .j-turbo { height: 44px; }
   .j-repite { left: 12px; bottom: 12px; padding: 0 10px; font-size: 17px; line-height: 28px; }
+}
+/* en una caja baja, Benny brinca hasta arriba: los replays van con los botones, para no taparlo */
+@container (max-height:545px) and (min-width:501px) {
+  .j-turbo { order: -1; height: auto; margin: 0 auto 0 0; }
+  .j-botones { margin: 0; }
+}
+/* de pie: los puntos y el turbo bajan a otro renglón, y las tarjetas van arriba, de lado a lado */
+@container (max-width:500px) or ((max-width:720px) and (min-height:546px)) {
+  .j-puntos { position: absolute; right: 12px; top: 62px; }
+  .j-turbo { position: absolute; left: 12px; top: 78px; height: auto; translate: 0 -170px; }
   .j-tarjeta {
-    --ancho: calc(100cqw - 28px); --lado: 22px; --y: 0px;
+    --tarjeta: calc(100cqw - 28px); --aire: 22px; --y: 0px;
     right: 14px; top: 70px; padding-block: 22px 20px; border-radius: 28px;
   }
   .j-alto { top: 116px; }   /* en pausa, los puntos quedan a la vista */
 }
-@container (max-width:350px) { .juego[data-salida] [data-j=para] { display: none; } }
+@container (max-width:350px) or ((max-width:560px) and (max-height:545px)) {
+  .juego[data-salida] [data-j=para] { display: none; }
+}
 @container (max-width:290px) {
   .j-carga { gap: 7px 8px; padding-right: 11px; }
   .j-carga .etiqueta { padding: 0 7px; font-size: 15px; }
@@ -153,7 +165,7 @@
 }
 /* en una caja baja y angosta, la tarjeta se encoge para no taparle la cara a Benny */
 @container (max-width:720px) and (max-height:520px) {
-  .j-tarjeta { --lado: 20px; --titulo: 34px; padding-block: 16px 15px; }
+  .j-tarjeta { --aire: 20px; --titulo: 34px; padding-block: 16px 15px; }
   .j-tarjeta p { margin-top: 8px; font-size: 15.5px; line-height: 1.4; }
   .j-accion { height: 48px; margin-top: 14px; }
   .j-tarjeta .j-pista { margin-top: 11px; font-size: 14px; }
@@ -161,7 +173,7 @@
 /* celular chico de pie: la tarjeta va a la izquierda de los botones */
 @container (max-width:500px) and (max-height:430px) {
   .j-tarjeta {
-    --ancho: calc(100cqw - 80px); --lado: 17px; --titulo: 30px;
+    --tarjeta: calc(100cqw - 80px); --aire: 17px; --titulo: 30px;
     right: 68px; top: 12px; padding-block: 13px 14px; border-radius: 24px;
   }
   .j-alto { --titulo: 26px; top: 74px; padding-block: 10px 12px; }
@@ -172,7 +184,7 @@
 /* celular acostado: hay poco alto; la tarjeta va abajo a la derecha, sin tapar a Benny ni los botones */
 @container (max-height:400px) and (min-width:501px) {
   .j-tarjeta {
-    --ancho: min(400px,50cqw); --lado: 22px; --titulo: 34px; --y: 0px;
+    --tarjeta: min(400px,50cqw); --aire: 22px; --titulo: 34px; --y: 0px;
     right: 76px; top: auto; bottom: 16px; padding-block: 16px; border-radius: 26px;
   }
   .j-tarjeta p { margin-top: 7px; font-size: 14.5px; line-height: 1.35; }

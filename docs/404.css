@@ -25,12 +25,11 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding-top: 
 }
 @media (max-width:760px) {
   body { padding: 14px 12px 12px; }
-  header { padding: 0 6px; }
+  header,.dicho,footer { padding-inline: 6px; }
   .marca { font-size: 29px; gap: 8px; }
   .liga { padding: 0 8px; }
   .baja { padding: 0 14px; font-size: 15px; }
   main { gap: 15px; padding-top: 17px; }
-  .dicho { padding: 0 6px; }
   .dicho h1 { font-size: min(10.4vw,60px); }
   .dicho p { font-size: 16px; }
   .ventana { padding: 9px; border-radius: 40px; }
