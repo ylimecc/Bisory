@@ -84,15 +84,18 @@
 
 /* tarjetas: Benny queda siempre a la vista, a la izquierda */
 .j-tarjeta {
-  position: absolute; right: max(28px,7cqw); top: 50%; width: min(420px,46cqw); padding: 30px 32px 28px;
-  border-radius: 34px; translate: 0 -50%; animation: j-sube .5s var(--resorte); display: none;
+  --ancho: min(420px,46cqw); --lado: 32px; --titulo: clamp(36px,5cqw,56px); --y: -50%;
+  position: absolute; right: max(76px,7cqw); top: 50%; width: var(--ancho); padding: 30px var(--lado) 28px;
+  border-radius: 34px; translate: 0 var(--y); animation: j-sube .5s var(--resorte); display: none;
 }
-@keyframes j-sube { from { opacity: 0; translate: 0 calc(-50% + 26px); } }
+@keyframes j-sube { from { opacity: 0; translate: 0 calc(var(--y) + 26px); } }
 .juego[data-estado=lista] .j-inicio,.juego[data-estado=pausa] .j-alto,.juego[data-estado=fin] .j-final {
   display: block;
 }
 .juego:is([data-estado=lista],[data-estado=pausa],[data-estado=fin]) :is(.j-turbo,.j-letrero) { visibility: hidden; }
-.j-tarjeta h2 { font-size: clamp(36px,5cqw,56px); line-height: .94; }
+.j-tarjeta h2 { font-size: var(--titulo); line-height: .94; }
+/* el más largo, «Te ganó un hidrante», mide 7.54 veces su letra: así cabe siempre en un renglón */
+.j-final h2 { font-size: min(var(--titulo),(var(--ancho) - 2*var(--lado))/7.7); }
 .j-tarjeta p { margin-top: 12px; font-size: 16px; line-height: 1.45; text-wrap: pretty; }
 .j-accion {
   margin-top: 20px; height: 54px; padding: 0 30px; border: 0; border-radius: 18px;
@@ -103,15 +106,18 @@
 .j-accion:hover { filter: brightness(1.08); }
 .j-accion:active,.j-boton:active { scale: .95; }
 .j-tarjeta .j-pista { margin-top: 16px; font-size: 14.5px; color: #c3cede; }
-.j-tarjeta .j-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; font-weight: 500; }
+/* si el récord no cabe junto a los puntos, sube a otro renglón a su lado: la tarjeta no crece */
+.j-tarjeta .j-total { display: flex; align-items: last baseline; gap: 12px; font-weight: 500; line-height: 1.2; }
 .j-total b { font: 800 clamp(56px,8cqw,88px)/.9 var(--alta); font-variant-numeric: tabular-nums; }
+.j-junto { display: inline-block; }
 .j-dedo { display: none; }
 @media (hover:none) and (pointer:coarse) {
   .j-teclas { display: none; }
   .j-dedo { display: inline; }
 }
 
-@container (max-width:720px) {
+/* de pie: los puntos bajan y las tarjetas van arriba, de lado a lado */
+@container (max-width:500px) or ((max-width:720px) and (min-height:401px)) {
   .j-carga { left: 12px; top: 12px; padding: 9px 13px 10px 10px; border-radius: 17px; gap: 7px 11px; }
   .j-carga .etiqueta { padding: 0 9px; font-size: 17px; line-height: 27px; }
   .j-replays i { width: 12px; height: 12px; }
@@ -129,37 +135,52 @@
   .j-turbo i { width: 26cqw; }
   .j-repite { left: 12px; bottom: 12px; padding: 0 10px; font-size: 17px; line-height: 28px; }
   .j-tarjeta {
-    left: 14px; right: 14px; top: 70px; width: auto; padding: 22px 22px 20px; border-radius: 28px; translate: 0 0;
+    --ancho: calc(100cqw - 28px); --lado: 22px; --y: 0px;
+    right: 14px; top: 70px; padding-block: 22px 20px; border-radius: 28px;
   }
-  @keyframes j-sube { from { opacity: 0; translate: 0 26px; } }
+  .j-alto { top: 116px; }   /* en pausa, los puntos quedan a la vista */
 }
 @container (max-width:350px) { .juego[data-salida] [data-j=para] { display: none; } }
+@container (max-width:290px) {
+  .j-carga { gap: 7px 8px; padding-right: 11px; }
+  .j-carga .etiqueta { padding: 0 7px; font-size: 15px; }
+  .j-replays { gap: 4px; }
+  .j-replays i { width: 10px; height: 10px; }
+}
+/* al perder, en una caja chica: un botón bajo el otro, para dejarle su lugar a la tarjeta */
+@container (max-width:500px) or (max-height:520px) {
+  .juego[data-estado=fin] .j-botones { flex-direction: column-reverse; }
+}
 /* en una caja baja y angosta, la tarjeta se encoge para no taparle la cara a Benny */
 @container (max-width:720px) and (max-height:520px) {
-  .j-tarjeta { top: 64px; padding: 16px 20px 15px; }
-  .j-tarjeta h2 { font-size: 34px; }
+  .j-tarjeta { --lado: 20px; --titulo: 34px; padding-block: 16px 15px; }
   .j-tarjeta p { margin-top: 8px; font-size: 15.5px; line-height: 1.4; }
   .j-accion { height: 48px; margin-top: 14px; }
   .j-tarjeta .j-pista { margin-top: 11px; font-size: 14px; }
 }
-/* celular chico de pie: cabe solo lo indispensable, a la izquierda del botón de sonido */
+/* celular chico de pie: la tarjeta va a la izquierda de los botones */
 @container (max-width:500px) and (max-height:430px) {
-  .j-tarjeta { left: 12px; right: 68px; top: 12px; padding: 13px 17px 14px; border-radius: 24px; }
-  .j-alto { top: 74px; }
-  .j-tarjeta h2 { font-size: 30px; }
-  .j-inicio p:not(.j-pista),.j-final .j-pista { display: none; }
+  .j-tarjeta {
+    --ancho: calc(100cqw - 80px); --lado: 17px; --titulo: 30px;
+    right: 68px; top: 12px; padding-block: 13px 14px; border-radius: 24px;
+  }
+  .j-alto { --titulo: 26px; top: 74px; padding-block: 10px 12px; }
   .j-accion { height: 44px; margin-top: 11px; font-size: 17px; }
-  .j-final h2 { font-size: 26px; }
-  .j-final p { font-size: 14.5px; }
-  .j-tarjeta .j-total { gap: 0 9px; }
+  .j-tarjeta .j-total { gap: 9px; font-size: 14.5px; }
   .j-total b { font-size: 38px; }
 }
-/* celular acostado: hay poco alto */
+/* celular acostado: hay poco alto; la tarjeta va abajo a la derecha, sin tapar a Benny ni los botones */
 @container (max-height:400px) and (min-width:501px) {
-  .j-tarjeta { padding: 16px 22px; border-radius: 26px; width: min(400px,52cqw); }
+  .j-tarjeta {
+    --ancho: min(400px,50cqw); --lado: 22px; --titulo: 34px; --y: 0px;
+    right: 76px; top: auto; bottom: 16px; padding-block: 16px; border-radius: 26px;
+  }
   .j-tarjeta p { margin-top: 7px; font-size: 14.5px; line-height: 1.35; }
   .j-tarjeta .j-pista { margin-top: 9px; font-size: 13.5px; }
-  .j-tarjeta h2 { font-size: 34px; }
   .j-total b { font-size: 50px; }
   .j-accion { margin-top: 11px; height: 46px; font-size: 17px; }
+}
+/* donde no hay lugar, solo lo indispensable */
+@container (max-height:280px) or ((max-width:500px) and (max-height:430px)) {
+  .j-inicio p:not(.j-pista),.j-final .j-pista { display: none; }
 }

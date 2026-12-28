@@ -4,6 +4,7 @@ import { HUESOS, REPLAYS, TURBO } from "./reglas.js";
 import { MUNDOS } from "./mundos.js";
 
 const dos = (es, en) => `<span lang="es">${es}</span><span lang="en">${en}</span>`;
+const junto = texto => `<span class="j-junto">${texto}</span>`;
 const oculto = (es, en) => `<span class="oculto">${dos(es, en)}</span>`;
 const icono = trazo => `<svg viewBox="0 0 24 24" aria-hidden="true">${trazo}</svg>`;
 const numero = n => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
@@ -128,8 +129,8 @@ export class Marcador {
       gano.innerHTML = GANO[g.choque.tipo];
       total.textContent = puntos;
       consejo.innerHTML = CONSEJOS[m.#partidas++ % CONSEJOS.length];
-      marca.innerHTML = nuevoRecord ? dos("puntos: tu nuevo récord", "points: your new best")
-        : dos(`puntos. Tu récord: ${numero(record)}`, `points. Your best: ${numero(record)}`);
+      marca.innerHTML = nuevoRecord ? dos(`puntos: ${junto("tu nuevo récord")}`, `points: ${junto("your new best")}`)
+        : dos(`puntos. ${junto(`Tu récord: ${numero(record)}`)}`, `points. ${junto(`Your best: ${numero(record)}`)}`);
       voz.innerHTML = `${gano.innerHTML}. ${puntos} ${marca.innerHTML}`;
     },
     empieza: m => { m.partes.voz.innerHTML = ""; },
