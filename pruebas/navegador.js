@@ -218,7 +218,13 @@ function lienzo(){
   const lleva = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]],
     esquinas = (x, y, w, h) => [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(q => lleva(...q));
   const caja = L => {
-    const [[x, x1], [y, y1]] = [0, 1].map(eje => L.map(q => q[eje])).map(v => [Math.min(...v), Math.max(...v)]);
+    let [[x, y]] = L, [[x1, y1]] = L;
+    for (const [a, b] of L){
+      x = Math.min(x, a);
+      y = Math.min(y, b);
+      x1 = Math.max(x1, a);
+      y1 = Math.max(y1, b);
+    }
     return { x, y, ancho: x1 - x, alto: y1 - y };
   };
   const apunta = (lista, datos) => {
