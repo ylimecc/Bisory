@@ -36,7 +36,7 @@ const movio = (mundo, antes, luego) => {
     .filter(q => q && Math.abs(q.dx) < 60 && Math.abs(q.dy) < 60);
 };
 
-test("cada hoja da vueltas al caer: acostada, abierta, de canto y abierta; las de cerca son más grandes", () => {
+test("cada hoja da vueltas al caer: acostada, abierta, de canto y abierta; las de cerca, más grandes y más rápidas", () => {
   const formas = new Set(), lados = new Set();
   for (let t = 0; t < 40; t++){
     const L = mira(0, { tiempo: t * .2 });
@@ -53,6 +53,13 @@ test("cada hoja da vueltas al caer: acostada, abierta, de canto y abierta; las d
   const vuelta = t => mira(0, { tiempo: t }).map(L => caja(L)).map(({ w, h }) => w === 1 ? 2 : h === 1 ? 0 : 1);
   const [a, b, c] = [vuelta(3), vuelta(3.2), vuelta(3.4)];
   assert.ok(a.every((v, i) => v === 1 ? b[i] !== 1 && c[i] === 1 : b[i] === 1 && c[i] === 2 - v), "en orden");
+  const caen = [[], []];
+  for (let t = 0; t < 20; t += .5) for (const { L, dy } of movio(0, { tiempo: t }, { tiempo: t + .5 })){
+    const { w, h } = caja(L);
+    caen[+(Math.max(w, h) > 2)].push(dy);
+  }
+  const [lejos, cerca] = caen.map(promedio);
+  assert.ok(lejos > 8 && cerca > lejos + 2 && cerca < 25, `${lejos} y ${cerca} pixeles en medio segundo`);
 });
 
 test("los copos son cuadritos: los de cerca, más grandes y más rápidos", () => {
@@ -93,6 +100,8 @@ test("cada luciérnaga es una lucecita con su halo, que se prende y se apaga poc
     lugares.set(i, [...lugares.get(i) ?? [], [b.x, b.y]]);
     assert.deepEqual([a.w, a.h, pixeles(halo).size, b.w, b.h, pixeles(luz).size], [5, 5, 21, 3, 3, 5], "redondas");
     assert.deepEqual([b.x - a.x, b.y - a.y], [1, 1], "la luz va en medio");
+    const P = pixeles(halo), espejo = q => q.split(",").map((v, i) => 2 * [a.x, a.y][i] + 4 - v).join();
+    assert.ok([...P].every(q => P.has(espejo(q))), "parejo hacia todos lados");
     assert.ok(halo.every(q => q.alfa < alfa / 2) && halo[0].alfa > alfa / 5);
   }
   for (const L of brillos.values()) assert.ok(Math.max(...L) > .95 && L.filter(v => !v).length > 100, "se prende y se apaga");
