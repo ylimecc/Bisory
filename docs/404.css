@@ -3,8 +3,7 @@ body {
   min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto;
   padding: 22px max(24px,env(safe-area-inset-right)) 18px max(24px,env(safe-area-inset-left));
 }
-header { display: flex; align-items: center; gap: 8px; }
-.marca { margin-right: auto; }
+.tope { padding: 0; }
 main { display: grid; grid-template-rows: auto minmax(340px,1fr); gap: 22px; padding-top: 26px; }
 .dicho { display: flex; align-items: end; justify-content: space-between; gap: 8px 48px; }
 .dicho h1 { font-size: clamp(38px,4.1vw,78px); line-height: .94; }
@@ -25,10 +24,8 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding-top: 
 }
 @media (max-width:760px) {
   body { padding: 14px 12px 12px; }
-  header,.dicho,footer { padding-inline: 6px; }
-  .marca { font-size: 29px; gap: 8px; }
-  .liga { padding: 0 8px; }
-  .baja { padding: 0 14px; font-size: 15px; }
+  .tope,.dicho,footer { padding-inline: 6px; }
+  .tope .baja { padding: 0 14px; font-size: 15px; }
   main { gap: 15px; padding-top: 17px; }
   .dicho h1 { font-size: min(10.4vw,60px); }
   .dicho p { font-size: 16px; }
@@ -42,5 +39,5 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding-top: 
   .dicho { order: 1; }
   .ventana { padding: 7px; border-radius: 30px; }
   .juego { border-radius: 23px; }
-  header { padding-top: 20px; }
+  .tope { padding-top: 20px; }
 }
