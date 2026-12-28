@@ -146,7 +146,7 @@ test("«Guardar replay» avisa en el idioma de la página, enseña el cuadro que
 });
 
 test("al guardar, el cuadro vuela hasta quedar justo en la foto del aviso, y el destello se apaga", async () => {
-  for (const [ancho, alto] of [[1200, 675], [350, 440]]){
+  for (const [ancho, alto] of [[1200, 675], [350, 440], [1200, 300]]){
     const p = await abrir("index.html", { ancho, alto }), foto = p.uno("#avisoFoto");
     Object.assign(p.uno(".pantalla"), { clientWidth: ancho, clientHeight: alto });
     // el aviso está centrado: su orilla izquierda queda a la mitad de su ancho
@@ -168,6 +168,7 @@ test("al guardar, el cuadro vuela hasta quedar justo en la foto del aviso, y el 
       assert.ok(dy >= 0 && dy + dh <= lienzo.height + .01, "dentro del juego, a lo alto");
       assert.deepEqual([d.x, d.y, d.ancho, d.alto], [0, 0, n.width, n.height], "llena la foto");
       casi(dw / dh, n.width / n.height);
+      casi(Math.max(dw / lienzo.width, dh / lienzo.height), 1);   // lo más que se puede del cuadro
     }
     assert.equal(p.uno("#destello").animaciones[0].cuadros.at(-1).opacity, 0);
   }

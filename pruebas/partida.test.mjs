@@ -239,5 +239,6 @@ test("un empate no es récord nuevo, y cada partida es distinta", () => {
     pasa(p, 3);
     return JSON.stringify(p.g.cosas);
   };
-  assert.ok(new Set([camino(), camino(), camino()]).size > 1);
+  // dos pueden empezar igual por casualidad; doce seguidas, no
+  assert.ok(new Set(Array.from({ length: 12 }, camino)).size > 1);
 });

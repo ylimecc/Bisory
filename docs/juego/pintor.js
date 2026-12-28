@@ -96,7 +96,7 @@ export class Pintor {
 
   /* ---------- medidas ---------- */
   /* Ajusta el lienzo a su caja y devuelve cuántos metros se ven a lo ancho. */
-  mide(ancho, alto, densidad = 1) {
+  mide(ancho, alto, densidad) {
     const d = Math.min(2, densidad), porAncho = ancho / entre(11, ancho / 66, 18),
       k = Math.min(porAncho, alto / ALTO_MINIMO);
     Object.assign(this.lienzo, { width: Math.round(ancho * d), height: Math.round(alto * d) });
