@@ -299,13 +299,45 @@ test("al regresar, Benny queda en el camino, antes del golpe y con tiempo de sob
     const r = cinta.regresa(g).llega;
     assert.equal(r.vivo, true);
     assert.equal(r.piso, true);
-    assert.ok(r.t < g.t && g.t - r.t <= Cinta.SEGUNDOS + .1, `regresó ${(g.t - r.t).toFixed(2)} s`);
+    const atras = g.t - r.t;
+    assert.ok(atras >= Cinta.ATRAS && atras <= Cinta.SEGUNDOS + .1, `regresó ${atras.toFixed(2)} s`);
     assert.equal(r.replays, g.replays - 1);
     const cerca = r.cosas.filter(o => !o.roto && o.y < 2 && o.x > r.x - 1).map(o => (o.x - r.x) / (r.v + o.vx));
-    assert.ok(r.gracia > 0 || Math.min(...cerca, 9) >= Cinta.AIRE - .05, `algo a ${Math.min(...cerca).toFixed(2)} s`);
+    assert.ok(r.gracia > 1 || Math.min(...cerca, 9) >= Cinta.AIRE - .05, `algo a ${Math.min(...cerca).toFixed(2)} s`);
     corre(r, 30, { cada: piloto });
     assert.equal(r.vivo, true, "después de regresar se puede seguir");
   }
+});
+/* Una cinta hecha a mano: un cuadro cada décima. `cuadro` dice qué hay en cada uno; el golpe es en t = 4. */
+function aMano(cuadro) {
+  const cinta = new Cinta();
+  for (let i = 0; i < 40; i++) cinta.graba(Object.assign(vacia(), { t: i / 10, tecla: true }, cuadro(i)));
+  return cinta.regresa(Object.assign(vacia(), { t: 4, replays: 3 }));
+}
+const enfrente = (lejos, y = 0, mas = {}) => ({ tipo: "cono", x: lejos, y, vx: 0, ...mas });
+test("regresa lo justo: al último momento en el camino y sin nada que brincar enseguida", () => {
+  const llega = cuadro => +aMano(cuadro).llega.t.toFixed(1);
+  assert.equal(llega(() => ({})), 2.4, "con todo libre, regresa 1.6 s");
+  assert.equal(llega(i => ({ piso: i < 20 })), 1.9, "nunca a media altura");
+  // un cono a 0.8 s no da tiempo; a 1 s, sí
+  assert.equal(llega(i => ({ cosas: [enfrente(R.V0 * (i < 15 ? 1 : .8))] })), 1.4);
+  assert.equal(llega(i => ({ cosas: i ? [enfrente(4)] : [] })), 0, "aunque sea el primer cuadro");
+  // lo que viene volando cuenta desde donde se cruzan
+  assert.equal(llega(i => ({ cosas: [enfrente(9, .6, { tipo: "paloma", vx: i < 12 ? 0 : 2 })] })), 1.1);
+  for (const [que, o] of [["la paloma alta", enfrente(4, 2.7, { tipo: "paloma" })],
+    ["lo que ya salió volando", enfrente(4, 0, { roto: true })], ["lo que quedó atrás", enfrente(-2.5)]])
+    assert.equal(llega(() => ({ cosas: [o] })), 2.4, `${que} no estorba`);
+  assert.equal(aMano(() => ({ gracia: 0 })).llega.gracia, 0);
+});
+test("si no hubo un momento despejado, regresa lo mismo y da dos segundos de gracia", () => {
+  const siempre = { cosas: [enfrente(4)] }, { llega, cuadros } = aMano(() => siempre);
+  assert.equal(+llega.t.toFixed(1), 2.4);
+  assert.equal(llega.gracia, 2);
+  assert.equal(llega.replays, 2);
+  assert.equal(llega.tecla, false, "la tecla que venías apretando ya no cuenta");
+  assert.equal(cuadros.length, 16);
+  assert.equal(aMano(i => ({ ...siempre, piso: i < 5 })).llega.t, .4);
+  assert.equal(aMano(() => ({ ...siempre, piso: false })).llega.t, 0, "si nunca tocó el camino, desde el principio");
 });
 test("la cinta va del golpe hacia atrás, sin brincos, y no guarda más de lo que usa", () => {
   const { g, cinta } = golpeada(4), { cuadros } = cinta.regresa(g);

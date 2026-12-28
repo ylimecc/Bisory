@@ -17,10 +17,10 @@ export class Cinta {
   }
 
   /* Los cuadros del golpe hacia atrás y la partida donde se retoma, con un replay menos.
-     Si no hay un momento despejado, se retoma con unos segundos de gracia. */
+     Si no hay un momento despejado, regresa lo mismo y da unos segundos de gracia. */
   regresa(g) {
-    const busca = sirve => this.cuadros.findLastIndex(c => c.piso && sirve(c));
-    const libre = busca(c => g.t - c.t >= Cinta.ATRAS && despejado(c));
+    const busca = sirve => this.cuadros.findLastIndex(c => c.piso && g.t - c.t >= Cinta.ATRAS && sirve(c));
+    const libre = busca(despejado);
     const cuadros = this.cuadros.splice(libre < 0 ? Math.max(0, busca(() => true)) : libre).reverse();
     const llega = copia(cuadros.at(-1));
     llega.replays = g.replays - 1;

@@ -84,7 +84,8 @@ class Nodo {
   animate(cuadros, opciones){
     this.animaciones.push({ cuadros, ...opciones }); return { finished: Promise.resolve() };
   }
-  focus(){ this.raiz.activo = this; }
+  // sin preventScroll, el navegador mueve la página hasta aquí
+  focus({ preventScroll = false } = {}){ this.raiz.activo = this; if (!preventScroll) this.raiz.brincos++; }
   scrollIntoView(como){ this.raiz.aLaVista = { nodo: this, ...como }; }
   setPointerCapture(){}
   get raiz(){ return this.ancestros.at(-1) ?? this; }
@@ -171,7 +172,7 @@ function lienzo(){
     } };
   };
   const propio = {
-    pintado, textos, globalAlpha: 1, createLinearGradient: degradado, createRadialGradient: (...a) => {
+    pintado, textos, rellenos: 0, globalAlpha: 1, createLinearGradient: degradado, createRadialGradient: (...a) => {
       assert.ok(a[2] >= 0 && a[5] >= 0, "radio negativo"); return degradado(...a);
     },
     drawImage(imagen, ...a){   // x, y, ancho y alto en la pantalla; de: el pedazo de la imagen
@@ -182,6 +183,7 @@ function lienzo(){
       pintado.push({ imagen, de, x: A * x + C * y + X, y: B * x + D * y + Y, ancho: Math.hypot(A, B) * w,
         alto: Math.hypot(C, D) * h, giro: Math.atan2(B, A), alfa: propio.globalAlpha });
     },
+    fillRect(...a){ finitos("fillRect", a); propio.rellenos++; }, fill(){ propio.rellenos++; },
     fillText(t, ...a){ finitos("fillText", a); textos.push(t); }, get abiertos(){ return guardados.length; },
     save(){ guardados.push([m, propio.globalAlpha]); }, restore(){
       [m, propio.globalAlpha] = guardados.pop() ?? assert.fail("restore de más");
@@ -241,7 +243,8 @@ let visitas = 0;
 async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducido = false, conexion = true, red = async () => {
   throw new TypeError("sin red");
 }, semilla = 1, ancho = 1000, alto = 560, sinImagen = /^$/, sinSonido = false, sinCopia = "", ruta = "/Bisory/" + pagina, cambiar = h => h } = {}){
-  const raiz = new Nodo("documento"); raiz.innerHTML = cambiar(leer(pagina));
+  const raiz = Object.assign(new Nodo("documento"), { brincos: 0 });
+  raiz.innerHTML = cambiar(leer(pagina));
   const etiqueta = t => raiz.todos.find(n => n.tag === t), id = i => raiz.todos.find(n => n.id === i) ?? null;
   const notas = [], contextos = [], pedidos = [], servicios = [], abiertas = [], relojes = new Map(),
     observadores = [], lienzos = new Map();
@@ -329,6 +332,8 @@ async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducid
       return g.document.title;
     }, get activo(){
       return raiz.activo;
+    }, get brincos(){
+      return raiz.brincos;
     },
     lienzo: n => lienzos.get(n),
     /* qué se ve: la regla de display que gana, en el nodo y en todos los que lo contienen */
@@ -348,7 +353,7 @@ async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducid
     clic(n, veces = 1){
       if (typeof n === "string") n = p.uno(n);
       assert.ok(p.seVe(n), "nadie puede tocar lo que no se ve");
-      n.focus();
+      raiz.activo = n;
       return n.dispara("click", { detail: veces });
     },
     tecla(code, datos = {}){ return (raiz.activo ?? etiqueta("body")).dispara("keydown", { code, ...datos }); },

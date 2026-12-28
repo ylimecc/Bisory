@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { Partida } from "../docs/juego/partida.js";
 import { Cinta } from "../docs/juego/cinta.js";
 import { piloto } from "../docs/juego/piloto.js";
-import { suelta } from "../docs/juego/reglas.js";
+import { suelta, tope } from "../docs/juego/reglas.js";
 
 const DT = 1 / 60;
 function nueva(opciones = {}) {
-  const avisos = [], p = new Partida({ ancho: 14, semilla: () => 5, avisa: a => avisos.push(a), ...opciones });
+  const avisos = [], p = new Partida({ ancho: 14, record: 0, auto: false, semilla: () => 5,
+    avisa: a => avisos.push(a), ...opciones });
   return { p, avisos };
 }
 /* Deja pasar el tiempo; juega: si Benny brinca lo que haga falta o se deja chocar. */
@@ -96,6 +97,22 @@ test("la tecla que venías apretando no reinicia el juego al perder", () => {
   assert.ok(p.g.t < .1);
   assert.equal(p.g.replays, 1);
 });
+test("al terminar, el golpe se queda un segundo a la vista y la repetición empieza por el principio", () => {
+  const { p } = nueva();
+  p.pulsa();
+  pasa(p, 14, { juega: true });
+  p.g.replays = 0;
+  pasa(p, 30, { hasta: es("fin") });
+  const quieta = pasa(p, 9, { hasta: p => p.vista !== p.g }), t0 = p.vista.t;
+  assert.ok(quieta > .9 && quieta < 1.1, `${quieta} s`);
+  assert.ok(p.g.t - t0 > Cinta.SEGUNDOS - .1, `empieza ${(p.g.t - t0).toFixed(2)} s antes del golpe`);
+  pasa(p, 2);
+  assert.ok(Math.abs(p.vista.t - t0 - 1.4) < .1, "se repite un poco más lento");
+  const falta = pasa(p, 9, { hasta: p => p.vista === p.g });
+  assert.ok(falta > 3 && falta < 4, `${falta} s`);
+  const otra = pasa(p, 9, { hasta: p => p.vista !== p.g });
+  assert.ok(otra > .9 && otra < 1.1, "descansa entre una y otra");
+});
 test("al terminar se repite la última jugada, del principio al golpe, una y otra vez", () => {
   const { p } = nueva();
   p.pulsa();
@@ -170,4 +187,53 @@ test("al cambiar de tamaño, la partida se ajusta y un golpe después todavía s
   assert.equal(p.g.ancho, 9);
   pasa(p, 30, { juega: true });
   assert.equal(p.estado, "corre");
+});
+test("si la pantalla cambia justo al chocar, el tiempo regresa igual y la jugada se repite", () => {
+  for (const [replays, sigue] of [[1, "corre"], [0, "fin"]]) {
+    const { p } = nueva({ ancho: 17 });
+    p.pulsa();
+    pasa(p, 5, { juega: true });
+    p.mide(16.9);
+    Object.assign(p.g, { replays, piso: true, y: 0, cosas: [{ tipo: "valla", x: p.g.x + 1, y: 0, vx: 0 }] });
+    p.paso(DT);
+    assert.equal(p.estado, "golpe");
+    pasa(p, 5, { hasta: es(sigue) });
+    assert.equal(p.estado, sigue);
+    pasa(p, 3, { juega: true });
+    assert.equal(p.estado, sigue);
+  }
+});
+test("si giras el celular mientras choca o regresa, la partida se retoma a la velocidad de la pantalla nueva", () => {
+  for (const cuando of ["golpe", "regresa"]) {
+    const { p } = nueva({ ancho: 17 });
+    p.pulsa();
+    pasa(p, 40, { juega: true });
+    pasa(p, 30, { hasta: es(cuando) });
+    const { t } = p.g;
+    p.mide(9);
+    pasa(p, 5, { hasta: es("corre") });
+    assert.ok(p.g.t < t, "sí regresó");
+    assert.equal(p.g.ancho, 9);
+    pasa(p, 30, { juega: true });
+    assert.equal(p.estado, "corre");
+    assert.ok(p.g.v <= tope(9), `${p.g.v} m/s`);
+  }
+});
+test("un empate no es récord nuevo, y cada partida es distinta", () => {
+  const juega = opciones => {
+    const { p } = nueva(opciones);
+    p.pulsa();
+    p.g.replays = 0;
+    pasa(p, 40, { hasta: es("fin") });
+    return p;
+  }, { puntos } = juega().g;
+  assert.equal(juega({ record: puntos }).nuevoRecord, false);
+  assert.equal(juega({ record: puntos - 1 }).nuevoRecord, true);
+  const camino = () => {
+    const { p } = nueva({ semilla: undefined });
+    p.pulsa();
+    pasa(p, 3);
+    return JSON.stringify(p.g.cosas);
+  };
+  assert.ok(new Set([camino(), camino(), camino()]).size > 1);
 });

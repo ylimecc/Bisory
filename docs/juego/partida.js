@@ -15,11 +15,11 @@ export class Partida {
   pausada = false;
   nuevoRecord = false;
   #reloj = 0;
-  #ritmo = 1;
-  #cinta = new Cinta();
-  #regreso = null;
+  #ritmo;
+  #cinta;
+  #regreso;
 
-  constructor({ ancho, record = 0, auto = false, semilla = () => Math.random() * 2 ** 31 | 0, avisa }) {
+  constructor({ ancho, record, auto, semilla = () => Math.random() * 2 ** 31 | 0, avisa }) {
     Object.assign(this, { ancho, record, auto, semilla, avisa });
     this.#prepara();
   }
@@ -27,9 +27,11 @@ export class Partida {
   #prepara() {
     this.g = Reglas.nueva({ ancho: this.ancho, semilla: this.semilla(), record: this.record });
     this.vista = this.g;
-    this.#cinta = new Cinta();
     this.#ritmo = 1;
+    this.#estrena();
   }
+  /* Cinta nueva, ya con este momento: siempre hay a dónde regresar. */
+  #estrena() { this.#cinta = new Cinta(); this.#cinta.graba(this.g); }
   #cambia(estado, aviso) { this.estado = estado; this.#reloj = 0; if (aviso) this.avisa(aviso, this); }
   #reparte() { for (const a of this.g.avisos.splice(0)) this.avisa(a, this); }
 
@@ -50,7 +52,7 @@ export class Partida {
   mide(ancho) {
     this.ancho = ancho;
     Reglas.ajusta(this.g, ancho);
-    if (this.estado === "corre") this.#cinta = new Cinta();
+    if (this.estado === "corre") this.#estrena();
   }
 
   paso(dt) { if (this.pausada) return; this.#reloj += dt; this[this.estado](dt); }
@@ -78,12 +80,14 @@ export class Partida {
     this.vista = cuadros.find(c => c.t <= hasta) ?? llega;
     if (this.vista !== llega) return;
     this.g = llega;
+    Reglas.ajusta(llega, this.ancho);   // por si la pantalla cambió mientras tanto
     this.#ritmo = .35;
     this.#cambia("corre", "sigue");
   }
+  /* Repite la última jugada, una y otra vez. Cada vuelta termina en el golpe y ahí descansa; la primera ya empieza ahí. */
   fin() {
-    const { cuadros } = this.#cinta, largo = this.g.t - cuadros[0].t;
-    const t = this.#reloj * REPETICION % (largo + DESCANSO * REPETICION);
-    this.vista = this.#reloj < DESCANSO ? this.g : cuadros.find(c => c.t >= cuadros[0].t + t) ?? this.g;
+    const { cuadros } = this.#cinta, [{ t: desde }] = cuadros, largo = this.g.t - desde;
+    const va = (largo + this.#reloj * REPETICION) % (largo + DESCANSO * REPETICION);
+    this.vista = cuadros.find(c => c.t >= desde + va) ?? this.g;
   }
 }

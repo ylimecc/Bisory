@@ -129,6 +129,7 @@ test("después de usar un botón con el mouse, la barra espaciadora sigue siendo
   p.avanzar(20);
   p.clic("[data-j=seguir]", 0);
   assert.equal(p.activo, p.id("juego"), "un botón que desaparece no se lleva el foco");
+  assert.equal(p.brincos, 0, "la página no se mueve sola");
 });
 
 test("al cambiar de pestaña o de ventana se pausa y espera a que vuelvas", async () => {
@@ -166,9 +167,29 @@ test("la demostración juega sola: descansa si nadie la ve y al volver sigue don
   p.avanzar(50);
   assert.equal(estado(p), "corre", "no obedece");
   assert.equal(p.notas.length, 0, "no suena");
+  const quieta = await abre({ reducido: true, opciones: { auto: true } });
+  quieta.avanzar(500);
+  assert.equal(estado(quieta), "pausa");
+  assert.ok(g(quieta).x > 40, "a quien pide menos movimiento, lo espera a media carrera");
 });
 
 /* ---------- lo que se lee ---------- */
+test("cada botón tiene su dibujo y su nombre, en los dos idiomas", async () => {
+  const NOMBRES = { jugar: ["Jugar", "Play"], seguir: ["Seguir", "Resume"], otra: ["Otra vez", "Play again"],
+    para: ["Pausa", "Pause"], suena: ["Sonido", "Sound"], salir: ["Dejar de jugar", "Stop playing"] };
+  for (const [i, navegador] of ["es-MX", "en-US"].entries()){
+    const p = await abre({ navegador, opciones: { alSalir(){} } }), dice = n =>
+      n.hijos.map(h => !h.tag ? h : h.lang && h.lang !== p.idioma ? "" : dice(h)).join("").trim();
+    for (const [clave, nombre] of Object.entries(NOMBRES)){
+      const boton = p.uno(`[data-j=${clave}]`);
+      assert.equal(dice(boton), nombre[i]);
+      assert.equal(boton.querySelectorAll("svg").length, +["para", "suena", "salir"].includes(clave), clave);
+    }
+    for (const sel of [".j-regresa", ".j-carga .etiqueta"]) assert.equal(dice(p.uno(sel)), "REPLAY");
+    assert.equal(p.uno(".j-regresa").querySelectorAll("svg").length, 1);
+  }
+});
+
 test("el marcador enseña puntos, replays, huesos y turbo", async () => {
   const p = await empieza();
   assert.equal(luces(p, "replays"), 1);
@@ -222,6 +243,10 @@ test("recuerda tu récord en la siguiente visita, y sin permiso de guardar se ju
   }, almacen = new Map([["perrito_runner_best", "40"]]);
   let p = await empieza({ almacen });
   assert.equal(leido(p, "[data-j=record]"), "Récord 40");
+  g(p).extra = 40 - Math.floor(g(p).x);
+  p.avanzar(16);
+  assert.equal(g(p).puntos, 40);
+  assert.equal(leido(p, "[data-j=record]"), "Récord 40", "un empate no es récord nuevo");
   g(p).extra = 5000;
   p.avanzar(16);
   assert.equal(leido(p, "[data-j=record]"), "Nuevo récord");
@@ -369,6 +394,18 @@ test("al cruzar el marco se ven los dos mundos, y Benny pasa por en medio", asyn
   assert.equal(orden("marco0"), -1);
 });
 
+test("en la ciudad es de noche: salen las estrellas y se prenden los faros y los rieles", async () => {
+  const p = await empieza(), rellenos = mundo => {
+    Object.assign(g(p), { mundo, marco: g(p).x + TRAMO / 2, cosas: [], premios: [] });
+    p.juego.pintor.efectos.particulas.length = p.pista.rellenos = 0;
+    p.avanzar(16);
+    return p.pista.rellenos;
+  };
+  const [parque, playa, nieve, ciudad] = [0, 1, 2, 3].map(rellenos);
+  assert.ok(parque === playa && playa === nieve, [parque, playa, nieve].join());
+  assert.ok(ciudad > parque + 70, `${ciudad} y ${parque}`);
+});
+
 test("si las imágenes de un mundo no llegan, se sigue en el anterior", async () => {
   const p = await empieza({ sinImagen: /nieve-medio/ }), ve = mundo => {
     g(p).mundo = mundo;
@@ -388,11 +425,13 @@ test("el lienzo tiene los pixeles de la pantalla, y al girar el celular la parti
   assert.ok(capas(p).length);
   p.avanzar(300);
   assert.equal(estado(p), "corre");
-  p.mide(p.id("juego"), 0, 0);
+  for (const [w, h] of [[0, 0], [390, 0], [0, 560]]) p.mide(p.id("juego"), w, h);
   assert.equal(lienzo.width, 1688, "una caja escondida no cuenta");
+  const { tiempo } = p.juego.pintor.efectos;
   globalThis.devicePixelRatio = 3;
   p.mide(p.id("juego"), 390, 560);
   assert.equal(lienzo.width, 780, "a más de 2 ya no se nota, solo pesa");
+  assert.equal(p.juego.pintor.efectos.tiempo, tiempo, "acomodarse no adelanta nada");
 });
 
 test("a quien pide menos movimiento no se le sacude la cámara", async () => {

@@ -30,6 +30,7 @@ test("«Jugar» te da el control: aparece el marcador, se esconde la barra y la 
   assert.ok(!p.seVe(p.uno(".mando")) && !p.seVe(p.uno("#juega")));
   assert.equal(p.activo, p.uno("#juego"));
   assert.deepEqual([p.raiz.aLaVista.nodo.id, p.raiz.aLaVista.block], ["ventana", "center"]);
+  assert.equal(p.brincos, 0, "solo se mueve para centrar la ventana");
   assert.ok(p.notas.length > 0);
   assert.equal(p.uno("[data-j=puntos]").textContent, "0");
   p.avanzar(1200);
@@ -67,6 +68,7 @@ test("«Dejar de jugar» regresa la demostración y calla la música", async () 
   assert.equal(p.activo, p.uno("#juega"));
   assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "false");
   assert.equal(p.notas.length, notas);
+  assert.equal(p.brincos, 0);
 });
 
 test("la pausa de la demostración la detiene, junto con el último minuto, y la reanuda", async () => {
