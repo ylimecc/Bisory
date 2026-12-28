@@ -5,14 +5,18 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { abrir } = require("./navegador.js");
 
-/* Abre la 404 con un juego propio, para poder acomodar la partida. */
-async function abre({ opciones, ...visita } = {}){
+/* Arma la 404 con un juego propio, para poder acomodar la partida. */
+async function arma({ opciones, ...visita } = {}){
   const p = await abrir("404.html", { cambiar: h => h.replace('<script type="module" src="404.js"></script>', ""),
     ...visita }), { Juego } = await import("../docs/juego/juego.js");
   const juego = new Juego(p.id("juego"), opciones);
-  await juego.abre();
-  await p.respira();
   return Object.assign(p, { juego, pista: p.uno("#juego canvas").lienzo });
+}
+async function abre(o){
+  const p = await arma(o);
+  await p.juego.abre();
+  await p.respira();
+  return p;
 }
 const estado = p => p.id("juego").dataset.estado, g = p => p.juego.partida.g,
   leido = (p, sel) => p.texto(p.uno(sel)).replace(/\s+/g, " ").trim(),
@@ -757,6 +761,27 @@ test("los huesos y la pelota giran, la paloma aletea, y las chispas se ven donde
   let tenue = 1;
   solo(p, 1200, () => { for (const t of p.pista.trazos.filter(t => t.color === color)) tenue = Math.min(tenue, t.alfa); });
   assert.ok(tenue < .3, "se desvanecen");
+});
+
+test("mientras llega el juego solo se ve el aviso; si algo falla, lo vuelve a pedir", async () => {
+  let llega = false;
+  const p = await arma({ sinImagen: { test: src => !llega && src.includes("hoja") } }),
+    pedidas = () => p.abiertas.filter(src => src.includes("hoja")).length,
+    pasan = async segundos => { for (let i = 0; i < segundos; i++){ p.avanzar(1000); await p.respira(); } };
+  p.juego.abre();
+  await p.respira();
+  assert.equal(leido(p, "#juego"), "Benny viene en camino");
+  assert.equal(p.estilo(p.uno("#juego canvas"), "opacity"), "0", "el dibujo entra de a poco, no de golpe");
+  assert.equal(pedidas(), 1);
+  await pasan(4);
+  assert.equal(pedidas(), 3, "al segundo y a los 3 segundos");
+  await pasan(116);
+  assert.ok(pedidas() > 8 && pedidas() < 14, `en 2 minutos la pidió ${pedidas()} veces`);
+  llega = true;
+  await pasan(17);
+  assert.equal(estado(p), "lista");
+  assert.ok(p.seVe(p.uno(".j-inicio")) && !p.seVe(p.uno(".j-espera")));
+  assert.equal(p.estilo(p.uno("#juego canvas"), "opacity"), "1");
 });
 
 test("si las imágenes de un mundo no llegan, se sigue en el anterior", async () => {

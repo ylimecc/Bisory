@@ -1,9 +1,11 @@
 /* Lo que va encima del juego. Los tamaños salen del ancho de la caja, no de la ventana: el mismo juego vive en la portada y en la 404. */
 .juego {
-  position: relative; overflow: hidden; isolation: isolate; container-type: size; background: #8cc6ff;
+  position: relative; overflow: hidden; isolation: isolate; container-type: size;
+  background: linear-gradient(#4a9dfb,#8cc6ff 42%,#e9f5ff);
   color: var(--crema); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
-.juego>canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.juego>canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .45s; }
+.juego[data-estado]>canvas { opacity: 1; }
 .juego[data-modo=tuyo] { touch-action: none; cursor: pointer; }
 .juego[data-modo=solo] .j-capa { display: none; }
 .juego:focus { outline: none; }
@@ -13,6 +15,20 @@
 }
 .j-capa button { pointer-events: auto; cursor: pointer; }
 .j-capa svg { width: 1em; height: 1em; }
+
+/* mientras llega el juego, solo el cielo; si tarda más de un segundo, lo dice */
+.juego:not([data-estado]) .j-capa>:not(.j-espera),.juego[data-estado] .j-espera { display: none; }
+.j-espera {
+  margin: auto; padding: 15px 26px 18px; border-radius: 20px; font-size: 17px; font-weight: 600;
+  animation: j-asoma .4s 1s both;
+}
+.j-espera::after {
+  content: ""; display: block; height: 4px; margin-top: 12px;
+  background: linear-gradient(90deg,var(--oro) 16px,transparent 0) 0 0/28px 100%;
+  animation: j-camino .55s linear infinite;
+}
+@keyframes j-asoma { from { opacity: 0; } }
+@keyframes j-camino { to { background-position-x: -28px; } }
 
 /* replays y huesos */
 .j-carga {

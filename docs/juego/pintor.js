@@ -11,6 +11,7 @@ const RUEDA = .34, EJES = [-.88, .88];
 const ALTO_MINIMO = 7.4;
 const modulo = (a, b) => (a % b + b) % b;
 const abre = ruta => { const i = new Image(); i.src = ruta; return i.decode().then(() => i); };
+const espera = segundos => new Promise(listo => { setTimeout(listo, segundos * 1000); });
 const creaLienzo = () => document.createElement("canvas");
 
 export class Pintor {
@@ -34,11 +35,18 @@ export class Pintor {
     const imagenes = await Promise.all(nombres.map(n => abre(`${this.ruta}${MUNDOS[i].clave}-${n}.webp`)));
     this.#capas[i] = Object.fromEntries(nombres.map((n, j) => [n, imagenes[j]]));
   }
-  /* Abre lo necesario para empezar. Los demás mundos llegan después; si uno no llega, se sigue en el anterior. */
-  async prepara() {
-    [this.#hoja] = await Promise.all([abre(this.ruta + "hoja.webp"), this.#abreMundo(0)]);
+  /* Abre lo necesario para empezar. Si algo no llega, lo vuelve a pedir, cada vez con más calma: en cuanto
+     regresa la señal, el juego aparece solo. */
+  async prepara(segundos = 1) {
+    try {
+      [this.#hoja] = await Promise.all([abre(this.ruta + "hoja.webp"), this.#abreMundo(0)]);
+    } catch {
+      await espera(segundos);
+      return this.prepara(Math.min(segundos * 2, 16));
+    }
     this.#ajustaHoja();
   }
+  /* Los demás mundos llegan después; si uno no llega, se sigue en el anterior. */
   async abreLosDemas() { for (let i = 1; i < CUANTOS; i++) await this.#abreMundo(i).catch(() => {}); }
   /* El mundo que sí se puede pintar: el pedido o, si no ha llegado, el anterior que sí. */
   #mundo(i) { for (let j = modulo(i, CUANTOS); ; j = modulo(j - 1, CUANTOS)) if (this.#capas[j]) return j; }

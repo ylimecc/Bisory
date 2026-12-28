@@ -36,6 +36,7 @@ const ICONOS = {
 };
 
 const PLANTILLA = `
+<p class="j-espera vidrio">${dos("Benny viene en camino", "Benny is on his way")}</p>
 <div class="j-carga vidrio">
   ${etiqueta("REPLAY", "")}
   <span class="j-replays" data-j="replays" aria-hidden="true">${"<i></i>".repeat(REPLAYS)}</span>
