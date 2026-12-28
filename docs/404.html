@@ -12,7 +12,7 @@
     document.querySelector('base').href =
       /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/';
     var raiz = document.documentElement;   // data-copia lo pone sw.js cuando la página salió de lo guardado
-    raiz.setAttribute('data-red', navigator.onLine === false || raiz.hasAttribute('data-copia') ? 'no' : 'si');
+    if (navigator.onLine === false || raiz.hasAttribute('data-copia')) raiz.setAttribute('data-red', 'no');
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

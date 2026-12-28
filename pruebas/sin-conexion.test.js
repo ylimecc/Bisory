@@ -91,9 +91,12 @@ test("la copia dice que no hay internet, aunque el Wi-Fi esté prendido, y no qu
     assert.match(t, /Sin internet, pero con Benny/);
     assert.doesNotMatch(t, /El enlace no existe|Volvió/);
   }
-  const t = await dice();
-  assert.match(t, /El enlace no existe/);
-  assert.doesNotMatch(t, /Sin internet/);
+  const sinJs = pagina => pagina.replace(/<script[\s\S]*?<\/script>/g, "");
+  for (const o of [{}, { cambiar: sinJs }]){
+    const t = await dice(o);
+    assert.match(t, /El enlace no existe/);
+    assert.doesNotMatch(t, /Sin internet|Volvió/);
+  }
 });
 
 test("sin internet, la página avisa sola cuando vuelve y lleva a la dirección que querías", async () => {

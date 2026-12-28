@@ -111,6 +111,9 @@ code { padding: .2em .45em; border-radius: .45em; background: #1b273a; }
 @media (prefers-reduced-transparency:reduce) {
   .vidrio { background: var(--marco); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+@media (forced-colors:active) {   /* el alto contraste de Windows quita los fondos y las sombras */
+  .baja,.cta,.vidrio,button:not(.liga) { border: 1.5px solid; }
+}
 @media (prefers-contrast:more) {
   :root { --texto: #dbe4f0; --linea: #8fa5c4; --raya: #6c819f; }
   .vidrio { background: var(--marco); }
