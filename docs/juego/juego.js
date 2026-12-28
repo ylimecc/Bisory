@@ -26,10 +26,11 @@ export class Juego {
 
   /* auto: juega solo, sin marcador ni controles, hasta que alguien pida jugar. teclado: quién oye las teclas.
      alAvisar: para que la página se entere de lo que pasa en la partida.
-     alSalir: si está, hay un botón para dejar de jugar. */
+     alSalir: si está, hay un botón para dejar de jugar.
+     tapa: cuántos pixeles le encima la página, contados desde abajo; el camino va arriba de eso. */
   constructor(caja, { auto = false, ruta = "juego/img/", teclado = window,
-    calma = matchMedia("(prefers-reduced-motion: reduce)").matches, alAvisar = () => {}, alSalir } = {}) {
-    Object.assign(this, { caja, calma, alAvisar, alSalir });
+    calma = matchMedia("(prefers-reduced-motion: reduce)").matches, alAvisar = () => {}, alSalir, tapa = () => 0 } = {}) {
+    Object.assign(this, { caja, calma, alAvisar, alSalir, tapa });
     if (alSalir) caja.dataset.salida = "";
     const lienzo = document.createElement("canvas");
     lienzo.setAttribute("aria-hidden", "true");
@@ -50,6 +51,7 @@ export class Juego {
       avisa: (aviso, partida) => this.#avisa(aviso, partida),
     });
     this.caja.dataset.modo = auto ? "solo" : "tuyo";
+    this.mide();   // con cada modo cambia lo que la página pone alrededor
     // a quien pide menos movimiento, la demostración lo espera en pausa y a media carrera
     if (!auto || !this.calma) return;
     for (let i = 0; i < 400; i++) this.partida.paso(1 / 60);
@@ -133,7 +135,7 @@ export class Juego {
   mide() {
     const { clientWidth: w, clientHeight: h } = this.caja;
     if (!w || !h) return;
-    this.partida.mide(this.pintor.mide(w, h, devicePixelRatio));
+    this.partida.mide(this.pintor.mide(w, h, devicePixelRatio, this.tapa()));
     if (this.lista) this.#pinta(0);
   }
   #descansa() { if (!this.partida.auto && !this.partida.pausada) this.partida.pausa(); }

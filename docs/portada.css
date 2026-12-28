@@ -50,7 +50,7 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
   animation: agarra .5s .72s var(--resorte) backwards;
   transition: translate .4s .34s var(--resorte),opacity .12s .34s;
 }
-/* cuando alguien juega, Benny se agacha detrás de la ventana: ya va al volante */
+/* cuando alguien juega, Benny se agacha detrás de la ventana: ya anda corriendo adentro */
 .portada:has(.juego[data-modo=tuyo]) .asomado .cuerpo {
   translate: 0 104%; visibility: hidden; transition: translate .45s cubic-bezier(.5,0,.9,.4),visibility 0s .45s;
 }
@@ -452,6 +452,10 @@ details p { padding: 0 60px 28px 2px; font-size: 18px; text-wrap: pretty; }
 @media (max-width:1180px) {
   .portada { grid-template-columns: minmax(0,1fr) 38vw; }
   .asomado { width: 38vw; margin-right: 22px; left: -22px; }
+  /* «Jugar» va entre el Benny que brinca, a la izquierda, y las patas que cuelgan, a la derecha */
+  .esquina { left: 43%; translate: -50%; transition: opacity .2s; }
+  .chip { display: none; }
+  .pantalla:has(.aviso.abierto) .esquina { opacity: 0; }   /* le deja su lugar */
   .acciones { flex-direction: column; align-items: flex-start; gap: 18px; }
   .otras,.lead { max-width: min(560px,52vw); }
   .conexion { grid-template-columns: 150px 1fr 150px 1fr 150px; }
@@ -473,7 +477,7 @@ details p { padding: 0 60px 28px 2px; font-size: 18px; text-wrap: pretty; }
   .dos { grid-template-columns: minmax(0,1fr); gap: 34px; }
   .panos { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .teclas { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 44px 16px; }
-  .chip,.minuto>span { display: none; }
+  .minuto>span { display: none; }
   .barras { gap: 1.5px; }
   .p-pc,.p-vivo,.p-camara { min-height: 0; }
   .p-pc { order: 1; }
@@ -570,10 +574,10 @@ details p { padding: 0 60px 28px 2px; font-size: 18px; text-wrap: pretty; }
   .invita .cta { margin-top: 30px; }
   .saluda { width: min(350px,88vw); margin: 26px -4px 0 auto; }
 }
-/* celular de pie: la barra va debajo del juego, no encima, porque taparía la pista */
+/* celular de pie: la barra va debajo del juego, no encima, porque ahí no hay lugar para las dos cosas */
 @media (max-width:760px) and (min-height:501px) {
   .pantalla { aspect-ratio: 4/5; }
-  .esquina { left: 11px; top: 52px; }
+  .esquina { left: auto; right: 11px; top: 52px; translate: none; }   /* debajo de las patas */
   .aviso { top: 68px; padding-right: 17px; font-size: 16px; }
   .aviso canvas { width: 80px; height: 45px; border-radius: 12px; }
   .pantalla .juego:not([data-modo=tuyo]) { bottom: 126px; }
@@ -592,7 +596,7 @@ details p { padding: 0 60px 28px 2px; font-size: 18px; text-wrap: pretty; }
 @media (max-height:500px) {
   .pantalla { aspect-ratio: auto; height: calc(100svh - 40px); max-height: none; border-radius: 31px; }
   .ventana { padding: 9px; border-radius: 40px; }
-  .esquina { left: 11px; top: 11px; }
+  .esquina { top: 11px; }
   .toma { height: 44px; }
   .aviso { top: 11px; font-size: 16px; }
   .aviso canvas { width: 80px; height: 45px; border-radius: 12px; }

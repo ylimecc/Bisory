@@ -52,13 +52,15 @@ export class Pintor {
   #mundo(i) { for (let j = modulo(i, CUANTOS); ; j = modulo(j - 1, CUANTOS)) if (this.#paisajes[j]) return j; }
 
   /* ---------- medidas ---------- */
-  /* Ajusta el lienzo a su caja y devuelve cuántos metros se ven a lo ancho. */
-  mide(ancho, alto, densidad) {
+  /* Ajusta el lienzo a su caja y devuelve cuántos metros se ven a lo ancho. tapa: cuántos pixeles de la página
+     quedan debajo de otra cosa, contados desde abajo. */
+  mide(ancho, alto, densidad, tapa) {
     const k = escala(ancho * densidad, alto * densidad), entero = k > 1 && Number.isInteger(k);
     this.ancho = Math.ceil(ancho * densidad / k);
     this.alto = Math.ceil(alto * densidad / k);
     this.fino = entero ? 1 : 3;   // si no es entero se pinta al triple y el navegador lo reduce, suave
-    this.base = this.alto - Math.round(entre(44, this.alto * .17, 110));   // la altura del camino
+    // la altura del camino: siempre por encima de lo que tapa
+    this.base = this.alto - Math.round(Math.max(entre(44, this.alto * .17, 110), tapa * densidad / k + 10));
     this.sitio = Math.round(entre(78, this.ancho * .19, 106));             // dónde va Benny
     Object.assign(this.lienzo, { width: this.ancho * this.fino, height: this.alto * this.fino });
     Object.assign(this.lienzo.style, { width: this.ancho * k / densidad + "px", height: this.alto * k / densidad + "px",

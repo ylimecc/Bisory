@@ -271,16 +271,18 @@ test("los huesos y la pelota giran y flotan donde se recogen; la pelota brilla, 
 
 test("con turbo, lo que tocas sale volando y parpadea hasta irse; un ave pisada, igual", async () => {
   for (const [tipo, y, comoVa] of [["hidrante", 0, { turbo: 5 }], ["paloma", .54, { piso: false, y: 1.3, vy: -3 }]]){
-    const p = await empieza(), o = { tipo, x: g(p).x + .4, y, vx: 0 }, L = [];
+    const p = await empieza(), o = { tipo, x: g(p).x + .4, y, vx: 0 }, L = [], alturas = [];
     Object.assign(g(p), { cosas: [o], premios: [], siembra: Infinity, ...comoVa });
     for (let i = 0; i < 110; i++){
       cuadro(p);
       L.push(piezas(p, tipo).length > 0);
+      alturas.push(o.y);
       if (o.roto) assert.ok(!trazos(p).some(t => t.color === "rgba(20,8,28,.42)"), "ya no tiene sombra en el camino");
     }
     assert.ok(o.roto);
     const veces = L.slice(0, 90).filter(Boolean).length;
     assert.ok(veces > 25 && veces < 75, `se ve ${veces} de 90`);
+    assert.ok(alturas.at(-1) < Math.max(...alturas) - 5, "y cae");
     assert.ok(!L.at(-1), "ya se fue");
     assert.equal(g(p).replays, 1, "no cuesta un replay");
   }

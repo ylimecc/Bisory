@@ -7,10 +7,11 @@ const CALMA = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* ---------- la ventana: Benny Runner juega solo hasta que alguien pide jugar ---------- */
 // cuánto sube la barra de ese segundo
 const EMOCION = { salto: 14, hueso: 5, rebote: 30, empuja: 26, pelota: 34, carga: 30, mundo: 42, golpe: 60 };
-const pausa = id("pausa"), juega = id("juega");
+const pausa = id("pausa"), juega = id("juega"), caja = id("juego"), mando = ventana.querySelector(".mando");
 let emocion = 0;
-const juego = new Juego(id("juego"), {
-  auto: true, teclado: id("juego"),
+const juego = new Juego(caja, {
+  auto: true, teclado: caja,
+  tapa: () => mando.offsetHeight && caja.offsetHeight - mando.offsetTop,   // al jugar no hay barra
   alAvisar: aviso => { emocion += EMOCION[aviso] ?? 0; },
   alSalir: () => { marca(); juega.focus({ preventScroll: true }); },
 });

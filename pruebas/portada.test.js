@@ -3,6 +3,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { abrir } = require("./navegador.js");
+const { piezas } = require("./lienzo.js");
+const { PAISAJES } = require("../docs/juego/hojas.js");
 
 const modo = p => p.uno("#juego").dataset.modo, estado = p => p.uno("#juego").dataset.estado;
 const barras = p => p.uno("#barras").children.map(b => b.style["--h"]);
@@ -38,6 +40,21 @@ test("«Jugar» te da el control: aparece el marcador, se esconde la barra y la 
   assert.ok(p.tecla("Space").detenido);
   p.avanzar(20);
   assert.ok(p.notas.length > antes + 1, "con espacio, Benny salta");
+});
+
+test("la barra nunca tapa el camino; cuando alguien juega ya no está, y el camino baja", async () => {
+  const p = await abrir("index.html", { ancho: 778, alto: 350, densidad: 3 }), caja = p.uno("#juego"), mando = p.uno(".mando");
+  Object.assign(caja, { offsetHeight: 350 });
+  Object.defineProperties(mando, { offsetHeight: { get: () => p.seVe(mando) ? 60 : 0 }, offsetTop: { value: 279 } });
+  p.mide(caja, 778, 350);
+  const pista = p.uno("#juego canvas").lienzo, camino = () => {   // a cuántos pixeles de la página va
+    pista.pintado.length = 0;
+    p.avanzar(16);
+    return (piezas({ ...p, pista, juego: { pintor: { fino: 1 } } }, "suelo")[0].y - PAISAJES.otono.suelo.y) * 4 / 3;
+  };
+  assert.ok(camino() < 279 - 9, `${camino()} y la barra empieza en 279`);
+  p.clic("#juega");
+  assert.ok(camino() > 279, `${camino()}: baja a su lugar`);
 });
 
 test("al girar el celular a media partida, la ventana queda otra vez a la vista; si nadie juega, nada se mueve", async () => {

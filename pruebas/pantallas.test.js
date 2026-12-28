@@ -44,6 +44,23 @@ test("en cualquier pantalla se ve bastante camino, y Benny cabe entero en lo má
     assert.ok(b.y > 0 && b.x >= 4, `${donde}: sus orejas quedan en ${b.y} y su cola en ${b.x}`);
   }));
 
+test("si la página le encima algo abajo, el camino va arriba de eso y el salto aún cabe; al quitarlo, baja", async () => {
+  for (const [ancho, alto, densidad, tapa] of [[510, 280, 2, 71], [609, 335, 2, 71], [778, 350, 3, 71], [688, 387, 2, 94],
+    [754, 424, 2, 94], [944, 531, 2, 94], [1208, 680, 2, 94]]){
+    const visita = { ancho, alto, densidad }, encima = { hay: tapa }, donde = `${ancho}×${alto}`,
+      sinNada = (await abre(visita)).juego.pintor.base,
+      p = await abre({ ...visita, opciones: { auto: true, tapa: () => encima.hay } }), { pintor } = p.juego,
+      libre = alto - tapa - pintor.base * parseFloat(pintor.lienzo.style.width) / pintor.ancho;
+    assert.ok(libre >= 9 && libre < 30, `${donde}: entre el camino y lo que tapa quedan ${libre}`);
+    retrato(p, { y: SALTO.impulso ** 2 / 2 / SALTO.sube, piso: false, vy: .1 });
+    assert.ok(benny(p)[0].y > 0, `${donde}: Benny cabe en lo más alto`);
+    assert.ok(alcanza(piezas(p, "suelo")) >= pintor.ancho && piezas(p, "suelo").every(d => d.y + d.alto >= pintor.alto));
+    encima.hay = 0;
+    p.juego.jugar();
+    assert.equal(pintor.base, sinNada, `${donde}: al jugar no hay nada encima`);
+  }
+});
+
 test("el paisaje llena la pantalla sin huecos en los cuatro mundos, también al sacudirse", () =>
   enCada((p, donde) => {
     const { ancho, alto, efectos } = p.juego.pintor;
