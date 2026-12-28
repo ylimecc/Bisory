@@ -2,7 +2,8 @@
    Va en el <head>: así el idioma se decide antes de pintar y nunca se alcanza a ver el otro. */
 (() => {
   const LLAVE = "vs-lang", raiz = document.documentElement;
-  const titulo = document.querySelector("title"), titulos = { es: titulo.textContent, en: titulo.getAttribute("data-en") };
+  const titulo = document.querySelector("title"),
+    titulos = { es: titulo.textContent, en: titulo.getAttribute("data-en") };
   // hay navegadores que prohíben guardar: ahí, lo elegido dura hasta que cierres la página
   const elegido = () => { try { return localStorage.getItem(LLAVE); } catch { return null; } };
   const guarda = idioma => { try { localStorage.setItem(LLAVE, idioma); } catch { /* no se pudo */ } };

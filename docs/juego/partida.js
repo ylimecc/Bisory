@@ -84,7 +84,8 @@ export class Partida {
     this.#ritmo = .35;
     this.#cambia("corre", "sigue");
   }
-  /* Repite la última jugada, una y otra vez. Cada vuelta termina en el golpe y ahí descansa; la primera ya empieza ahí. */
+  /* Repite la última jugada, una y otra vez. Cada vuelta termina en el golpe y ahí descansa;
+     la primera ya empieza ahí. */
   fin() {
     const { cuadros } = this.#cinta, [{ t: desde }] = cuadros, largo = this.g.t - desde;
     const va = (largo + this.#reloj * REPETICION) % (largo + DESCANSO * REPETICION);

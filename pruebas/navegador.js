@@ -1,5 +1,5 @@
 /* Un navegador de mentira, muy chico: lo justo para correr las páginas reales de docs/ sin instalar nada.
-   Entiende el HTML, las hojas de estilo (qué se ve y qué no), los guiones, los módulos, el lienzo, el sonido y el reloj.
+   Entiende el HTML, las hojas de estilo (qué se ve y qué no), los guiones, el lienzo, el sonido y el reloj.
    Lo usan todas las pruebas del sitio. GitHub Pages solo publica docs/, así que esta carpeta no llega al sitio. */
 "use strict";
 const assert = require("node:assert/strict");
@@ -17,6 +17,13 @@ const leer = archivo => fs.readFileSync(path.join(DOCS, archivo), "utf8").replac
 const SIN_CIERRE = /^(meta|link|base|br|img|input)$/;
 const EN_LINEA = /^(a|b|br|button|canvas|circle|code|em|g|i|img|kbd|path|rect|span|strong|svg)$/;
 const ENTIDADES = { amp: "&" };
+const PIEZAS = new RegExp([
+  "<!--[^]*?-->|<!DOCTYPE[^>]*>",                                     // comentario o doctype
+  "<(script|style)([^>]*)>([^]*?)</\\1>",                             // script o style entero
+  "</([\\w-]+)>",                                                     // cierre
+  '<([\\w-]+)((?:\\s+[\\w-]+(?:="[^"]*")?)*)\\s*(/?)>',               // apertura
+  "[^<]+",                                                            // texto
+].join("|"), "g");
 const decodificar = t => t.replace(/&(?:#(\d+)|(\w+));/g, (todo, n, nombre) =>
   n ? String.fromCodePoint(n) : ENTIDADES[nombre] ?? assert.fail("entidad que la prueba no conoce: " + todo));
 
@@ -29,7 +36,10 @@ class Nodo {
   setAttribute(n, v){ this.atributos[n] = String(v); }
   hasAttribute(n){ return n in this.atributos; }
   addEventListener(tipo, f){ (this.oyentes[tipo] ??= []).push(f); }
-  append(...nuevos){ for (const h of nuevos){ if (h.tag) h.padre = this; this.hijos.push(h); } }
+  append(...nuevos){
+    for (const h of nuevos) if (h.tag) h.padre = this;
+    this.hijos.push(...nuevos);
+  }
   prepend(...nuevos){
     const viejos = this.hijos;
     this.hijos = [];
@@ -50,19 +60,18 @@ class Nodo {
   }
   set innerHTML(html){
     this.hijos = [];
-    const abiertos = [this]; let leido = 0;
-    // comentario o doctype | script o style entero | cierre | apertura | texto
-    const PIEZA = /<!--[^]*?-->|<!DOCTYPE[^>]*>|<(script|style)([^>]*)>([^]*?)<\/\1>|<\/([\w-]+)>|<([\w-]+)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*(\/?)>|[^<]+/g;
-    for (const [todo, crudo, atrCrudo, codigo, cierre, tag, atr, sola] of html.matchAll(PIEZA)){
+    const abiertos = [this];
+    let leido = 0;
+    for (const [todo, crudo, atrCrudo, codigo, cierre, tag, atr, sola] of html.matchAll(PIEZAS)){
       leido += todo.length;
       if (cierre) assert.equal(cierre, abiertos.pop().tag, "etiqueta mal cerrada");
       else if (crudo || tag){
         const atributos = [...(atrCrudo ?? atr).matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map(([, a, v = ""]) => [a, v]);
         const n = new Nodo(crudo || tag, Object.fromEntries(atributos));
         abiertos.at(-1).append(n);
-        if (crudo) n.hijos.push(codigo); else if (!sola && !SIN_CIERRE.test(tag)) abiertos.push(n);
-      }
-      else if (todo[0] !== "<") abiertos.at(-1).hijos.push(todo);
+        if (crudo) n.hijos.push(codigo);
+        else if (!sola && !SIN_CIERRE.test(tag)) abiertos.push(n);
+      } else if (todo[0] !== "<") abiertos.at(-1).hijos.push(todo);
     }
     assert.ok(leido === html.length && abiertos.length === 1, "HTML que la prueba no entiende");
   }
@@ -89,9 +98,13 @@ class Nodo {
     return { finished: Promise.resolve() };
   }
   // sin preventScroll, el navegador mueve la página hasta aquí
-  focus({ preventScroll = false } = {}){ this.raiz.activo = this; if (!preventScroll) this.raiz.brincos++; }
+  focus({ preventScroll = false } = {}){
+    this.raiz.activo = this;
+    this.raiz.brincos += !preventScroll;
+  }
   scrollIntoView(como){ this.raiz.aLaVista = { nodo: this, ...como }; }
   setPointerCapture(){}
+  getContext(){ return this.lienzo ??= lienzo(); }
   get raiz(){ return this.ancestros.at(-1) ?? this; }
   /* Manda un evento, que sube por los padres hasta la ventana. */
   dispara(tipo, datos = {}){
@@ -127,7 +140,13 @@ function leerCss(css, medio = ""){
     return { medio, sel: lista(sel), cuerpo, d: Object.fromEntries(pares) };
   });
 }
-const PARTES = /:(not|is|has)\(((?:[^()]|\([^()]*\))*)\)|(::?[\w-]+)|([#.][\w-]+)|\[([\w-]+)(?:="?([^\]"]*)"?)?\]|([\w-]+)/g;
+const PARTES = new RegExp([
+  "\\:(not|is|has)\\(((?:[^()]|\\([^()]*\\))*)\\)",
+  "(::?[\\w-]+)",                             // :hover, ::before
+  "([#.][\\w-]+)",                            // #id, .clase
+  '\\[([\\w-]+)(?:="?([^\\]"]*)"?)?\\]',      // [atributo], [atributo=valor]
+  "([\\w-]+)",                                // etiqueta
+].join("|"), "g");
 /* ¿Este nodo es lo que pide el selector? Descendientes, hijos (>) y hermanos (+ y ~). */
 function coincide(n, selector){
   const pasos = selector.match(/(?:[^\s>+~()]|\((?:[^()]|\([^()]*\))*\))+|[>+~]/g), ultimo = pasos.pop(),
@@ -150,7 +169,8 @@ const peso = sel => [...sel.matchAll(PARTES)].reduce((s, [, funcion, dentro, pse
   s + (funcion ? Math.max(...lista(dentro).map(peso)) : nombre?.[0] === "#" ? 100 : pseudo?.startsWith("::") ? 1
     : pseudo || nombre || atr ? 10 : 1), 0);
 
-/* ---------- el lienzo: apunta qué se dibuja, dónde, qué tan girado y qué tan transparente, y revienta con un número imposible ---------- */
+/* ---------- el lienzo ---------- */
+/* Apunta qué se dibuja, dónde, qué tan girado y qué tan transparente, y revienta con un número imposible. */
 function lienzo(){
   const finitos = (que, args) => {
     for (const a of args.flat()) if (typeof a === "number") assert.ok(Number.isFinite(a), `${que} con ${a}`);
@@ -171,7 +191,10 @@ function lienzo(){
   const propio = {
     pintado, textos, rellenos: 0, globalAlpha: 1,
     createLinearGradient: degradado,
-    createRadialGradient(...a){ assert.ok(a[2] >= 0 && a[5] >= 0, "radio negativo"); return degradado(...a); },
+    createRadialGradient(...a){
+      assert.ok(a[2] >= 0 && a[5] >= 0, "radio negativo");
+      return degradado(...a);
+    },
     drawImage(imagen, ...a){   // x, y, ancho y alto en la pantalla; de: el pedazo de la imagen
       finitos("drawImage", a);
       assert.ok(imagen.width > 0 && imagen.height > 0, "imagen vacía");
@@ -197,35 +220,51 @@ function lienzo(){
   });
 }
 
-/* ---------- el sonido: apunta cada nota y revienta con lo que un navegador rechazaría ---------- */
-class Parametro { constructor(value = 0){ this.value = value; } cancelScheduledValues(){} }
+/* ---------- el sonido ---------- */
+/* Apunta cada nota y revienta con lo que un navegador rechazaría. */
+class Parametro {
+  pasos = [];   // [valor, cuándo]
+  constructor(value = 0){ this.value = value; }
+  cancelScheduledValues(){}
+}
 for (const orden of ["setValueAtTime", "linearRampToValueAtTime", "exponentialRampToValueAtTime", "setTargetAtTime"])
   Parametro.prototype[orden] = function(v, t){
     assert.ok(Number.isFinite(v) && t >= 0 && (v > 0 || !orden.startsWith("exp")), `${orden}(${v}, ${t})`);
     this.value = v;
+    this.pasos.push([v, t]);
   };
 const sonido = (ahora, notas, contextos) => class {
-  state = "suspended"; destination = {}; sampleRate = 800;
+  state = "suspended";
+  destination = {};
+  sampleRate = 800;
   constructor(){
     contextos.push(this);
     const nodo = tipo => ({
-      gain: new Parametro(1), frequency: new Parametro(440), delayTime: new Parametro(),
-      connect: a => a,
-      start(t){ assert.ok(t >= 0); notas.push({ tipo, f: this.frequency.value, t }); },
-      stop(){},
+      tipo, gain: new Parametro(1), frequency: new Parametro(440), delayTime: new Parametro(),
+      connect(a){ this.hacia = a; return a; },
+      start(t, _, dura = Infinity){
+        assert.ok(t >= 0);
+        this.nota = { tipo, f: this.frequency.value, t, fin: t + dura, nodo: this };
+        notas.push(this.nota);
+      },
+      stop(t){ this.nota.fin = t; },
     });
     for (const tipo of ["Gain", "BiquadFilter", "Delay", "DynamicsCompressor", "Oscillator", "BufferSource"])
       this["create" + tipo] = () => nodo(tipo);
   }
   get currentTime(){ return ahora() / 1000; }
   resume(){ this.state = "running"; return Promise.resolve(); }
-  createBuffer(_, largo){ const datos = new Float32Array(largo); return { getChannelData: () => datos }; }
+  createBuffer(_, largo){
+    const datos = new Float32Array(largo);
+    return { getChannelData: () => datos };
+  }
 };
 
 /* ---------- abrir una página y correr sus guiones ---------- */
 // ms entre cuadros; entero, para que todos los pasos del juego midan exactamente lo mismo
 const CUADRO = 16;
-const azar = s => () => {   // Math.random con semilla (mulberry32): cada prueba repite siempre las mismas partidas
+// Math.random con semilla (mulberry32): cada prueba repite siempre las mismas partidas
+const azar = s => () => {
   s = s + 0x6D2B79F5 | 0;
   let t = Math.imul(s ^ s >>> 15, 1 | s);
   t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
@@ -235,70 +274,135 @@ const azar = s => () => {   // Math.random con semilla (mulberry32): cada prueba
 const respira = () => new Promise(r => setImmediate(r));
 let visitas = 0;
 
-// almacen es el localStorage de la visita; null = el navegador lo bloquea. cambiar edita el HTML antes de abrirlo. red contesta lo que la página pida con fetch. ruta es la dirección con la que se llegó
-async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducido = false, conexion = true, red = async () => {
-  throw new TypeError("sin red");
-}, semilla = 1, ancho = 1000, alto = 560, sinImagen = /^$/, sinSonido = false, sinCopia = "", ruta = "/Bisory/" + pagina, cambiar = h => h } = {}){
+/* El reloj de la página: solo camina cuando la prueba lo pide. */
+class Reloj {
+  ahora = 0;
+  #turno = 0;
+  #cuadros = new Map();
+  #plazos = new Map();
+  cuadro = f => {
+    this.#cuadros.set(++this.#turno, f);
+    return this.#turno;
+  };
+  plazo = (f, ms, cada) => {
+    this.#plazos.set(++this.#turno, { f, cuando: this.ahora + ms, cada });
+    return this.#turno;
+  };
+  cancela = n => { this.#cuadros.delete(n); this.#plazos.delete(n); };
+  avanza = ms => {
+    for (const fin = this.ahora + ms; this.ahora < fin;){
+      this.ahora += CUADRO;
+      for (const [n, r] of this.#plazos) if (r.cuando <= this.ahora){
+        if (r.cada) r.cuando += r.cada; else this.#plazos.delete(n);
+        r.f();
+      }
+      const estos = this.#cuadros;
+      this.#cuadros = new Map();
+      for (const f of estos.values()) f(this.ahora);
+    }
+  };
+}
+
+/* Lo que la página encuentra en window. `apunta` es donde queda escrito todo lo que pide. */
+function ventana(raiz, reloj, apunta, { navegador, conexion, ruta, reducido, sinImagen, sinSonido, sinCopia, red }){
+  const id = i => raiz.todos.find(n => n.id === i) ?? null, escucha = (tipo, f) => raiz.addEventListener(tipo, f);
+  const observador = tipo => class {
+    constructor(avisa){ this.avisa = avisa; }
+    observe(){ apunta.observadores.push({ tipo, avisa: this.avisa }); }
+  };
+  const serviceWorker = sinCopia === "no existe" ? undefined : { async register(archivo){
+    apunta.servicios.push(archivo);
+    if (sinCopia) throw new Error(sinCopia);
+  } };
+  return {
+    document: {
+      hidden: false, documentElement: raiz.querySelector("html"), getElementById: id, addEventListener: escucha,
+      createElement: tag => new Nodo(tag),
+      querySelector: sel => raiz.querySelector(sel),
+      querySelectorAll: sel => raiz.querySelectorAll(sel),
+      get title(){ return raiz.querySelector("title").textContent; },
+    },
+    navigator: { language: navegador, onLine: conexion, serviceWorker },
+    location: { hostname: "ylimecc.github.io", pathname: ruta, href: "https://ylimecc.github.io" + ruta },
+    devicePixelRatio: 2,
+    addEventListener: escucha,
+    matchMedia: q => ({
+      matches: q.includes("reduced-motion") && reducido,
+      addEventListener: (_, f) => escucha(q, f),
+    }),
+    requestAnimationFrame: reloj.cuadro,
+    setTimeout: reloj.plazo,
+    setInterval: (f, cada) => reloj.plazo(f, cada, cada),
+    cancelAnimationFrame: reloj.cancela,
+    clearTimeout: reloj.cancela,
+    clearInterval: reloj.cancela,
+    Image: class {
+      async decode(){
+        apunta.abiertas.push(this.src);
+        if (sinImagen.test(this.src)) throw new Error("no llegó");
+        assert.ok(fs.existsSync(path.join(DOCS, this.src)), "no existe " + this.src);
+        Object.assign(this, { width: 1400, height: 1250 });
+      }
+    },
+    ResizeObserver: observador("tamaño"),
+    IntersectionObserver: observador("a la vista"),
+    AudioContext: sinSonido ? undefined : sonido(() => reloj.ahora, apunta.notas, apunta.contextos),
+    fetch: async (url, opciones) => {
+      apunta.pedidos.push({ url: String(url), ...opciones });
+      return red();
+    },
+  };
+}
+
+/* Los guiones de la página, en el orden en que los corre un navegador. */
+async function corre(raiz, pagina){
+  const guiones = raiz.querySelectorAll("script"), url = s => pathToFileURL(path.join(DOCS, s.src)).href,
+    esModulo = s => s.atributos.type === "module";
+  for (const s of guiones.filter(s => !esModulo(s)))
+    vm.runInThisContext(s.src ? leer(s.src) : s.hijos[0], { filename: s.src ? url(s) : pagina });
+  raiz.dispara("DOMContentLoaded");
+  for (const s of guiones.filter(esModulo)) await import(`${url(s)}?visita=${++visitas}`);
+  await respira();
+  raiz.dispara("load");
+}
+
+/* Qué se ve y qué se lee, según las hojas de estilo de la página. */
+function vista(raiz, reglas){
+  const conDisplay = reglas.filter(r => r.d.display && !r.medio);
+  /* la regla de display que gana, en el nodo y en todos los que lo contienen */
+  const seVe = n => {
+    if (!n.tag || n.tag === "documento") return true;
+    if ("hidden" in n.atributos || /^(script|style|head)$/.test(n.tag)) return false;
+    const manda = conDisplay.flatMap(r => r.sel.filter(s => coincide(n, s)).map(s => ({ d: r.d.display, p: peso(s) })))
+      .reduce((a, b) => b.p >= a.p ? b : a, { d: "", p: -1 });
+    return manda.d !== "none" && seVe(n.padre ?? raiz);
+  };
+  /* un renglón por bloque, sin lo que está escondido */
+  const texto = (n = raiz.querySelector("body")) => {
+    if (!n.tag) return decodificar(n).replace(/\s+/g, " ");
+    return seVe(n) ? n.hijos.map(h => texto(h)).join("") + (EN_LINEA.test(n.tag) ? "" : "\n") : "";
+  };
+  return { seVe, texto };
+}
+
+/* Abre una página de docs/ y corre sus guiones. Cada prueba cambia solo lo que le importa de la visita. */
+async function abrir(pagina, {
+  navegador = "es-MX", conexion = true, reducido = false, semilla = 1,
+  ancho = 1000, alto = 560,         // lo que mide el juego
+  ruta = "/Bisory/" + pagina,       // la dirección con la que se llegó
+  almacen = new Map(),              // el localStorage de la visita; null: el navegador lo bloquea
+  cambiar = html => html,           // edita el HTML antes de abrirlo
+  red = async () => { throw new TypeError("sin red"); },   // contesta lo que la página pida con fetch
+  sinImagen = /^$/,                 // las imágenes que no llegan
+  sinSonido = false,                // el navegador no trae AudioContext
+  sinCopia = "",                    // "no existe": sin service worker; otro texto: por qué no se registró
+} = {}){
   const raiz = Object.assign(new Nodo("documento"), { brincos: 0 });
   raiz.innerHTML = cambiar(leer(pagina));
-  const etiqueta = t => raiz.todos.find(n => n.tag === t), id = i => raiz.todos.find(n => n.id === i) ?? null;
-  const notas = [], contextos = [], pedidos = [], servicios = [], abiertas = [], relojes = new Map(),
-    observadores = [], lienzos = new Map();
-  let ahora = 0, cuadros = new Map(), turno = 0;
-  Object.assign(Nodo.prototype, { getContext(){
-    if (!lienzos.has(this)) lienzos.set(this, lienzo()); return lienzos.get(this);
-  } });
-  for (const n of raiz.todos.filter(n => n.classList.contains("juego")))
-    Object.assign(n, { clientWidth: ancho, clientHeight: alto });
-  class Observador {
-    constructor(avisa){
-      this.avisa = avisa;
-    } observe(n){
-      observadores.push({ tipo: this.constructor.name, n, avisa: this.avisa });
-    }
-  }
-  const g = {
-    document: {
-      documentElement: etiqueta("html"), createElement: t => {
-        const n = new Nodo(t); n.padre = null; return n;
-      }, addEventListener: (t, f) => raiz.addEventListener(t, f), hidden: false,
-      getElementById: id, querySelector: s => raiz.querySelector(s), querySelectorAll: s => raiz.querySelectorAll(s), get title(){
-        return etiqueta("title").textContent;
-      },
-    },
-    navigator: { language: navegador, onLine: conexion, serviceWorker: sinCopia === "no existe" ? undefined : { register: async f => {
-      servicios.push(f);
-      if (sinCopia) throw new Error(sinCopia);
-    } } },
-    location: { hostname: "ylimecc.github.io", pathname: ruta, href: "https://ylimecc.github.io" + ruta },
-    matchMedia: q => ({ matches: q.includes("reduced-motion") && reducido,
-    addEventListener: (_, f) => raiz.addEventListener(q, f) }),
-    addEventListener: (tipo, f) => raiz.addEventListener(tipo, f),
-    devicePixelRatio: 2,
-    requestAnimationFrame: f => {
-      cuadros.set(++turno, f); return turno;
-    }, cancelAnimationFrame: n => {
-      cuadros.delete(n);
-    },
-    setTimeout: (f, ms) => {
-      relojes.set(++turno, { f, cuando: ahora + ms }); return turno;
-    }, setInterval: (f, cada) => {
-      relojes.set(++turno, { f, cuando: ahora + cada, cada }); return turno;
-    },
-    clearTimeout: n => { relojes.delete(n); }, clearInterval: n => { relojes.delete(n); },
-    Image: class { decode(){
-      abiertas.push(this.src);
-      if (sinImagen.test(this.src)) return Promise.reject(new Error("no llegó"));
-      assert.ok(fs.existsSync(path.join(DOCS, this.src)), "no existe " + this.src);
-      Object.assign(this, { width: 1400, height: 1250 });
-      return Promise.resolve();
-    } },
-    ResizeObserver: class ResizeObserver extends Observador {
-    }, IntersectionObserver: class IntersectionObserver extends Observador {
-    },
-    AudioContext: sinSonido ? undefined : sonido(() => ahora, notas, contextos),
-    fetch: async (url, opciones) => { pedidos.push({ url: String(url), ...opciones }); return red(); },
-  };
+  for (const n of raiz.querySelectorAll(".juego")) Object.assign(n, { clientWidth: ancho, clientHeight: alto });
+  const reloj = new Reloj(),
+    apunta = { notas: [], contextos: [], pedidos: [], servicios: [], abiertas: [], observadores: [] };
+  const g = ventana(raiz, reloj, apunta, { navegador, conexion, ruta, reducido, sinImagen, sinSonido, sinCopia, red });
   g.window = g;
   for (const [k, value] of Object.entries(g))
     Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
@@ -307,75 +411,42 @@ async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducid
     return { getItem: k => almacen.get(k) ?? null, setItem: (k, v) => almacen.set(k, String(v)) };
   } });
   Math.random = azar(semilla);
+  const reglas = raiz.querySelectorAll("link").filter(n => n.atributos.rel === "stylesheet")
+    .flatMap(n => leerCss(leer(n.href)));
+  await corre(raiz, pagina);
 
-  const reglas = raiz.todos.filter(n => n.atributos.rel === "stylesheet").flatMap(n => leerCss(leer(n.href))),
-    conDisplay = reglas.filter(r => r.d.display && !r.medio);
-  const guiones = raiz.todos.filter(n => n.tag === "script");
-  for (const s of guiones.filter(s => s.atributos.type !== "module"))
-    vm.runInThisContext(s.src ? leer(s.src) : s.hijos[0],
-      { filename: s.src ? pathToFileURL(path.join(DOCS, s.src)).href : pagina });
-  raiz.dispara("DOMContentLoaded");
-  for (const s of guiones.filter(s => s.atributos.type === "module"))
-    await import(`${pathToFileURL(path.join(DOCS, s.src))}?visita=${++visitas}`);
-  await respira(); raiz.dispara("load");
-
-  const p = {
-    raiz, id, reglas, servicios, notas, contextos, pedidos, abiertas, almacen, respira,
-    uno: sel => raiz.querySelector(sel) ?? assert.fail("no hay " + sel), todos: sel => raiz.querySelectorAll(sel),
-    get idioma(){
-      return etiqueta("html").lang;
-    }, get titulo(){
-      return g.document.title;
-    }, get activo(){
-      return raiz.activo;
-    }, get brincos(){
-      return raiz.brincos;
-    },
-    lienzo: n => lienzos.get(n),
-    /* qué se ve: la regla de display que gana, en el nodo y en todos los que lo contienen */
-    seVe(n){
-      if (!n.tag || n.tag === "documento") return true;
-      if ("hidden" in n.atributos || /^(script|style|head)$/.test(n.tag)) return false;
-      const manda = conDisplay.flatMap(r => r.sel.filter(s => coincide(n, s)).map(s =>
-        ({ d: r.d.display, p: peso(s) }))).reduce((a, b) => b.p >= a.p ? b : a, { d: "", p: -1 });
-      return manda.d !== "none" && p.seVe(n.padre ?? raiz);
-    },
-    /* lo que se lee, un renglón por bloque: sin lo que está escondido */
-    texto(n = etiqueta("body")){
-      if (!n.tag) return decodificar(n).replace(/\s+/g, " ");
-      return p.seVe(n) ? n.hijos.map(h => p.texto(h)).join("") + (EN_LINEA.test(n.tag) ? "" : "\n") : "";
-    },
+  const { seVe, texto } = vista(raiz, reglas), tecleado = () => raiz.activo ?? raiz.querySelector("body");
+  const cambia = (tipo, L) => { for (const o of apunta.observadores) if (o.tipo === tipo) o.avisa(L); };
+  return {
+    ...apunta, raiz, reglas, almacen, respira, seVe, texto, id: g.document.getElementById,
+    todos: sel => raiz.querySelectorAll(sel),
+    uno: sel => raiz.querySelector(sel) ?? assert.fail("no hay " + sel),
+    get idioma(){ return raiz.querySelector("html").lang; },
+    get titulo(){ return g.document.title; },
+    get activo(){ return raiz.activo; },
+    get brincos(){ return raiz.brincos; },
+    avanzar: reloj.avanza,
     /* veces: cuántos clics cuenta el mouse. Con Enter o espacio sobre el botón, el navegador manda 0 */
     clic(n, veces = 1){
-      if (typeof n === "string") n = p.uno(n);
-      assert.ok(p.seVe(n), "nadie puede tocar lo que no se ve");
+      if (typeof n === "string") n = this.uno(n);
+      assert.ok(seVe(n), "nadie puede tocar lo que no se ve");
       raiz.activo = n;
       return n.dispara("click", { detail: veces });
     },
-    tecla(code, datos = {}){ return (raiz.activo ?? etiqueta("body")).dispara("keydown", { code, ...datos }); },
-    suelta(code){ return (raiz.activo ?? etiqueta("body")).dispara("keyup", { code }); },
-    avanzar(ms){
-      for (const fin = ahora + ms; ahora < fin;){
-        ahora += CUADRO;
-        for (const [n, r] of relojes)
-          if (r.cuando <= ahora){ if (r.cada) r.cuando += r.cada; else relojes.delete(n); r.f(); }
-        const estos = cuadros;
-        cuadros = new Map();
-        for (const f of estos.values()) f(ahora);
-      }
-    },
+    tecla: (code, datos = {}) => tecleado().dispara("keydown", { code, ...datos }),
+    suelta: code => tecleado().dispara("keyup", { code }),
     /* lo que cambia alrededor de la página */
     mide(n, w, h){
       Object.assign(n, { clientWidth: w, clientHeight: h });
-      for (const o of observadores) if (o.tipo === "ResizeObserver") o.avisa([]);
+      cambia("tamaño", []);
     },
-    asoma(si){
-      for (const o of observadores) if (o.tipo === "IntersectionObserver") o.avisa([{ isIntersecting: si }]);
+    asoma: si => cambia("a la vista", [{ isIntersecting: si }]),
+    esconde(si){
+      g.document.hidden = si;
+      raiz.dispara("visibilitychange");
     },
-    esconde(si){ g.document.hidden = si; raiz.dispara("visibilitychange"); },
     ventana: tipo => raiz.dispara(tipo),
   };
-  return p;
 }
 
 module.exports = { DOCS, PAGINAS, Nodo, leer, abrir, respira, lienzo };

@@ -1,4 +1,4 @@
-/* Pruebas de la portada: la ventana donde juega Benny, «Guardar replay» y las tres funciones que se prueban con la mano. */
+/* Pruebas de la portada: la ventana donde juega Benny, «Guardar replay» y las funciones que se prueban con la mano. */
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -40,7 +40,7 @@ test("«Jugar» te da el control: aparece el marcador, se esconde la barra y la 
   assert.ok(p.notas.length > antes + 1, "con espacio, Benny salta");
 });
 
-test("al girar el celular a media partida, la ventana vuelve a quedar a la vista; si nadie juega, la página no se mueve", async () => {
+test("al girar el celular a media partida, la ventana queda otra vez a la vista; si nadie juega, nada se mueve", async () => {
   const p = await abrir("index.html"), gira = () => {
     p.raiz.aLaVista = null;
     p.ventana("(orientation:portrait)");
@@ -93,7 +93,7 @@ test("a quien pide menos movimiento, la demostración lo espera en pausa y con e
   const p = await abrir("index.html", { reducido: true }); p.avanzar(500);
   assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "true");
   assert.equal(estado(p), "pausa");
-  assert.ok(p.lienzo(p.uno("#juego canvas")).pintado.length > 20);
+  assert.ok(p.uno("#juego canvas").lienzo.pintado.length > 20);
   p.clic("#pausa");
   p.avanzar(100);
   assert.equal(estado(p), "corre");
@@ -127,7 +127,7 @@ test("«Guardar replay» avisa en el idioma de la página, enseña el cuadro que
     assert.equal(p.uno("#voz").textContent, dice);
     assert.equal(p.uno("#voz").getAttribute("role"), "status");
     assert.equal(p.texto(aviso).trim(), dice);
-    const [foto] = p.lienzo(p.uno("#avisoFoto")).pintado;
+    const [foto] = p.uno("#avisoFoto").lienzo.pintado;
     assert.equal(foto.imagen, p.uno("#juego canvas"));
     assert.ok(foto.de[2] / foto.de[3] > 1.76 && foto.de[2] / foto.de[3] < 1.79,
       "el cuadro se recorta, no se aplasta");
@@ -142,6 +142,34 @@ test("«Guardar replay» avisa en el idioma de la página, enseña el cuadro que
     p.avanzar(1500);
     assert.ok(!abierto());
     assert.equal(p.uno("#voz").textContent, "");
+  }
+});
+
+test("al guardar, el cuadro vuela hasta quedar justo en la foto del aviso, y el destello se apaga", async () => {
+  for (const [ancho, alto] of [[1200, 675], [350, 440]]){
+    const p = await abrir("index.html", { ancho, alto }), foto = p.uno("#avisoFoto");
+    Object.assign(p.uno(".pantalla"), { clientWidth: ancho, clientHeight: alto });
+    // el aviso está centrado: su orilla izquierda queda a la mitad de su ancho
+    Object.assign(p.uno("#aviso"), { offsetLeft: ancho / 2, offsetTop: 20, offsetWidth: 300 });
+    Object.assign(foto, { offsetLeft: 9, offsetTop: 11, offsetWidth: 112, offsetHeight: 63 });
+    p.avanzar(500);
+    p.clic("#guarda");
+    const vuela = p.uno(".vuela"), [{ cuadros }] = vuela.animaciones, lienzo = p.uno("#juego canvas");
+    assert.equal(cuadros[0].transform, "none");
+    const [x, y, escala] = cuadros[1].transform.match(/-?[\d.]+(?=px|\))/g).map(Number);
+    const casi = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} y ${b}`);
+    casi(x + ancho * escala / 2, ancho / 2 - 150 + 9 + 56);
+    casi(y + alto * escala / 2, 20 + 11 + 31.5);
+    casi(Math.min(ancho * escala / 112, alto * escala / 63), 1);   // la tapa completa, sin pasarse
+    casi(parseFloat(cuadros[1].borderRadius) * escala, 14);
+    for (const n of [vuela, foto]){
+      const [d] = n.lienzo.pintado, [dx, dy, dw, dh] = d.de;
+      assert.ok(dx >= 0 && dx + dw <= lienzo.width + .01, "dentro del juego, a lo ancho");
+      assert.ok(dy >= 0 && dy + dh <= lienzo.height + .01, "dentro del juego, a lo alto");
+      assert.deepEqual([d.x, d.y, d.ancho, d.alto], [0, 0, n.width, n.height], "llena la foto");
+      casi(dw / dh, n.width / n.height);
+    }
+    assert.equal(p.uno("#destello").animaciones[0].cuadros.at(-1).opacity, 0);
   }
 });
 
@@ -165,7 +193,7 @@ test("«Siempre visible»: la chinche pasa la ventana adelante o atrás", async 
   assert.ok(!atras());
 });
 
-test("«Ventana mini»: sigue al dedo y al soltarla se acomoda en la esquina más cercana; un empujoncito la manda al otro lado", async () => {
+test("«Ventana mini»: sigue al dedo y se acomoda en la esquina más cercana; un empujoncito la manda al otro lado", async () => {
   const p = await abrir("index.html"), flota = p.uno("#flota"), mesa = flota.padre, texto = mesa.querySelector("p");
   Object.assign(mesa, { clientWidth: 400 });
   Object.assign(flota, { offsetWidth: 220, offsetTop: 300 });
@@ -185,12 +213,18 @@ test("«Ventana mini»: sigue al dedo y al soltarla se acomoda en la esquina má
   assert.ok(!flota.classList.contains("agarrada"));
   dedo("pointerdown", 300, 300);
   dedo("pointermove", 190, 200);
+  dedo("pointermove", 190, 200, 0);   // hay celulares que mandan dos en el mismo instante
   dedo("pointerup", 190, 200);
   assert.equal(lugar(), "-140px -152px", "arriba a la izquierda, debajo del texto");
   dedo("pointerdown", 100, 100);
   dedo("pointermove", 140, 102, 40);
+  assert.equal(lugar(), "-100px -150px", "al agarrarla otra vez no brinca");
   dedo("pointercancel", 140, 102);
   assert.equal(lugar(), "0px -152px", "con impulso a la derecha");
+  dedo("pointerdown", 100, 100);
+  dedo("pointermove", 100, 130, 40);
+  dedo("pointerup", 100, 130);
+  assert.equal(lugar(), "0px 0px", "con impulso hacia abajo");
   p.ventana("resize");
   assert.equal(lugar(), "0px 0px");
   texto.offsetTop = 230;

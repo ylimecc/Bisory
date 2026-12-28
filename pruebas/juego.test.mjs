@@ -1,4 +1,5 @@
-/* Pruebas de las reglas de Benny Runner: corren las de docs/juego/, no una copia. Sin dependencias: node --test desde la raíz del repo. */
+/* Pruebas de las reglas de Benny Runner: corren las de docs/juego/, no una copia.
+   Sin dependencias: node --test desde la raíz del repo. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../docs/juego/reglas.js";
@@ -21,7 +22,9 @@ function corre(g, seg, { hz = HZ, cada = () => {} } = {}) {
   return avisos;
 }
 const pon = (g, tipo, lejos, y = 0, vx = 0) => {
-  const o = { tipo, x: g.x + lejos, y, vx }; g.cosas.push(o); return o;
+  const o = { tipo, x: g.x + lejos, y, vx };
+  g.cosas.push(o);
+  return o;
 };
 const cuantos = (avisos, cual) => avisos.filter(a => a === cual).length;
 const pico = (g, seg, opciones) => {
@@ -110,7 +113,8 @@ test("la paloma alta no toca a Benny si sigue de frente; si brinca, choca", () =
     let ya = false;
     corre(h, 2, { cada: (h, t) => { if (!ya && t >= espera) { R.salta(h); ya = true; } } });
     golpes += !h.vivo;
-  } assert.ok(golpes >= 3, `${golpes} golpes`);
+  }
+  assert.ok(golpes >= 3, `${golpes} golpes`);
 });
 test("choca justo donde empieza y termina cada caja, ni antes ni después", () => {
   const toca = (tipo, dx, y, benny = {}) => {
@@ -155,7 +159,8 @@ test("lo que choca es más chico que lo que se ve, para que nunca se sienta inju
 
 /* ---------- premios ---------- */
 test("cada hueso se recoge una sola vez; doce llenan la carga y dan un replay, hasta tener tres", () => {
-  const g = vacia(); assert.equal(g.replays, 1, "se empieza con uno");
+  const g = vacia();
+  assert.equal(g.replays, 1, "se empieza con uno");
   for (let i = 0; i < 40; i++) g.premios.push({ tipo: "hueso", x: g.x + 3 + i * .5, y: .7 });
   const avisos = corre(g, 4);
   assert.equal(g.huesos, 40);
@@ -218,7 +223,8 @@ test("en turbo, los huesos cercanos se vienen con Benny", () => {
     corre(g, 2.5);
     return g.huesos;
   };
-  assert.equal(cuenta(0), 0); assert.equal(cuenta(5), 10);
+  assert.equal(cuenta(0), 0);
+  assert.equal(cuenta(5), 10);
 });
 
 /* ---------- el camino ---------- */
@@ -228,7 +234,7 @@ test("siempre se puede pasar: 100 partidas de 5 minutos sin un solo choque", () 
     assert.ok(g.vivo, `chocó: ancho ${ancho}, ${hz} Hz, semilla ${s}, a los ${g.t.toFixed(1)} s con ${g.choque?.tipo}`);
   }
 });
-/* Lo que sale al camino mientras el piloto juega: un grupo cada vez, con sus premios. `cada` ve la partida en cada cuadro. */
+/* Lo que sale al camino mientras el piloto juega, grupo por grupo y con sus premios. `cada` ve cada cuadro. */
 function camino({ seg = 150, cada = () => {}, extra = 0, ...o }) {
   const g = Object.assign(R.nueva(o), { extra, pelota: o.pelota ?? Infinity }), vistos = new Set(), L = [];
   corre(g, seg, { cada: g => {
@@ -250,7 +256,7 @@ test("salen todas las figuras: sueltas, en grupos de dos y de tres, y palomas ba
   assert.deepEqual([...vistas].sort(), ["cono", "cono+cono", "cono+cono+cono", "cono+hidrante", "hidrante",
     "hidrante+cono+hidrante", "paloma", "paloma alta", "valla"]);
 });
-test("en un grupo nada se encima, y entre un grupo y otro hay al menos 0.95 s libres, menos cuando ya llevas puntos", () => {
+test("en un grupo nada se encima; entre un grupo y otro hay 0.95 s libres o más, y con más puntos salen más seguido", () => {
   const espera = extra => {
     const L = [];
     for (const o of CAMINOS) {
@@ -276,13 +282,16 @@ test("ningún hueso está en un lugar imposible: jugando bien se recogen todos, 
     assert.ok(L.flatMap(l => l.premios).length > 200);
   }
 });
-test("los huesos van en arco sobre lo que se brinca y en fila bajo la paloma alta, y las palomas llegan a tiempo", () => {
+test("los huesos van en arco sobre lo que se brinca y en fila bajo la paloma alta; las palomas llegan a tiempo", () => {
   const cruces = [];
   for (const o of CAMINOS) {
     const L = camino({ ...o, cada: (g, L) => {
-      for (const l of L.filter(l => l.centro && !l.ya && g.x >= l.centro)) { l.ya = true; cruces.push(l.cosas[0].x - g.x); }
-      const l = L.at(-1);
-      if (l && !l.centro && l.cosas[0].vx && l.premios.length >= 5) l.centro = medio(l.premios.slice(0, 5).map(p => p.x));
+      for (const l of L.filter(l => l.cosas[0].vx && l.premios.length >= 5)) {
+        l.centro ??= medio(l.premios.slice(0, 5).map(p => p.x));
+        if (l.ya || g.x < l.centro) continue;
+        l.ya = true;
+        cruces.push(l.cosas[0].x - g.x);
+      }
     } });
     for (const { cosas, premios, donde } of L.filter(l => l.premios.length >= 5)) {
       const cinco = premios.slice(0, 5), [a, b, c, d, e] = cinco.map(p => p.y);
@@ -326,7 +335,8 @@ function margen(ancho, t, grupo) {
 test("una persona también puede: siempre hay al menos 0.18 s de margen para brincar", () => {
   const vistos = new Map();
   for (const ancho of [9, 11, 14, 17, 22]) for (let s = 1; s <= 10; s++) {
-    const g = R.nueva({ ancho, semilla: s * 31 + ancho }); let hasta = 0;
+    const g = R.nueva({ ancho, semilla: s * 31 + ancho });
+    let hasta = 0;
     corre(g, 200, { cada: g => {
       piloto(g);
       const L = g.cosas.filter(o => o.x > hasta && !(o.y > 2)).sort((p, q) => p.x - q.x);
@@ -396,7 +406,7 @@ test("la velocidad sube poco a poco y nunca pasa de su tope", () => {
     assert.ok(g.v > R.tope(ancho) * .95);
   }
 });
-test("si la ventana cambia de tamaño a media partida, de golpe o poco a poco, se puede seguir y el tope se ajusta", () => {
+test("si la ventana cambia de tamaño a media partida, de golpe o poco a poco, se puede seguir", () => {
   for (const [de, a, pasos] of [[17, 9, 1], [9, 17, 1], [17, 9, 60], [9, 17, 60]]) for (let s = 1; s <= 12; s++) {
     const g = Object.assign(R.nueva({ ancho: de, semilla: s }), { pelota: Infinity });
     corre(g, 40 + s, { cada: piloto });
@@ -494,7 +504,8 @@ test("la cinta va del golpe hacia atrás, sin brincos, y no guarda más de lo qu
   const { g, cinta } = golpeada(4), { cuadros } = cinta.regresa(g);
   assert.ok(cuadros.length > 40);
   for (let i = 1; i < cuadros.length; i++) {
-    assert.ok(cuadros[i].t < cuadros[i - 1].t); assert.ok(cuadros[i - 1].x - cuadros[i].x < .8);
+    assert.ok(cuadros[i].t < cuadros[i - 1].t);
+    assert.ok(cuadros[i - 1].x - cuadros[i].x < .8);
   }
   const h = R.nueva({ ancho: 14, semilla: 2 }), c = new Cinta();
   corre(h, 60, { cada: h => { piloto(h); c.graba(h); } });

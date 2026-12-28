@@ -66,7 +66,8 @@ test("el botón de idioma dice a cuál cambia, cambia el título y se acuerda de
 
 test("cada texto en español tiene al lado el suyo en inglés, con las mismas piezas", async () => {
   for (const pagina of PAGINAS){
-    const p = await abrir(pagina), piezas = n => n.todos.map(h => h.tag).join(" "); let pares = 0;
+    const p = await abrir(pagina), piezas = n => n.todos.map(h => h.tag).join(" ");
+    let pares = 0;
     for (const es of p.todos("[lang=es]").filter(n => n.tag !== "html")){
       const hermanos = es.padre.children, en = hermanos[hermanos.indexOf(es) + 1];
       assert.ok(en?.lang === "en" && en.tag === es.tag && en.textContent.trim() && es.textContent.trim(),
@@ -141,7 +142,8 @@ test("cada enlace, ancla, letra, imagen y módulo existe, y nada de lo publicado
       await p.respira();   // el juego pide sus mundos ya que empezó
       const urls = [...p.servicios, ...p.abiertas,
         ...p.todos("*").filter(n => n.tag !== "base").flatMap(n => [n.href, n.src])].filter(Boolean);
-      // la 404 sale en cualquier ruta: sus enlaces cuelgan de <base>, la fija del HTML (sin JS) y la que calcula el guion
+      // la 404 sale en cualquier ruta: sus enlaces cuelgan de <base>, la fija del HTML (sin JS)
+      // y la que calcula el guion
       const fija = leer(f).match(/<base href="([^"]+)"/)?.[1],
         bases = fija ? [fija, p.uno("base").href].map(b => new URL(b, SITIO + "una/ruta/rota")) : [SITIO + f];
       for (const base of bases) for (const url of urls) revisar(url, base, f);

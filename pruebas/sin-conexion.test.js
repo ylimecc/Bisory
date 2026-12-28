@@ -1,4 +1,4 @@
-/* Pruebas de docs/sw.js: sin conexión, cualquier página enseña la 404 con el juego completo; con conexión, no estorba. */
+/* Pruebas de docs/sw.js: sin conexión, cualquier página enseña la 404 con todo el juego; con conexión, no estorba. */
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -99,7 +99,8 @@ test("la copia dice que no hay internet, aunque el Wi-Fi esté prendido, y no qu
 test("sin internet, la página avisa sola cuando vuelve y lleva a la dirección que querías", async () => {
   let hay = false;
   const p = await abrir("404.html", { conexion: false, ruta: "/Bisory/privacidad.html", red: async () => {
-    if (!hay) throw new TypeError("sin red"); return { status: 200 };
+    if (!hay) throw new TypeError("sin red");
+    return { status: 200 };
   } }), volvio = () => /Volvió la conexión/.test(p.texto());
   p.avanzar(30000);
   await p.respira();

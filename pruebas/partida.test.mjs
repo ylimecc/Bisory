@@ -18,7 +18,8 @@ function pasa(p, seg, { juega = false, hasta = () => false } = {}) {
     if (hasta(p)) return i * DT;
     if (p.estado === "corre") (juega ? piloto : suelta)(p.g);
     p.paso(DT);
-  } return seg;
+  }
+  return seg;
 }
 const es = estado => p => p.estado === estado;
 
@@ -170,8 +171,11 @@ test("pulsar mientras choca o regresa no guarda un brinco para después", () => 
 test("en automático juega solo, sin ayuda ni golpes, y no obedece a nadie", () => {
   const { p, avisos } = nueva({ auto: true });
   for (let i = 0; i < 120 / DT; i++) {
-    if (i % 50 === 0) p.pulsa(); if (i % 70 === 0) p.suelta(); p.paso(DT);
-  } assert.ok(!avisos.includes("golpe"));
+    if (i % 50 === 0) p.pulsa();
+    if (i % 70 === 0) p.suelta();
+    p.paso(DT);
+  }
+  assert.ok(!avisos.includes("golpe"));
   assert.equal(p.estado, "corre");
   assert.ok(p.g.t > 110);
 });
