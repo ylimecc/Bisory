@@ -15,6 +15,7 @@ h2 { margin: 52px 0 14px; font-size: 34px; line-height: 1; letter-spacing: .004e
   content: ""; position: absolute; left: 0; top: .55em; width: 9px; height: 9px; border-radius: 50%;
   background: var(--celeste);
 }
+.texto kbd { display: inline; }   /* como bloque, el punto que sigue se iba solo al otro renglón */
 .texto code {
   -webkit-box-decoration-break: clone; box-decoration-break: clone; white-space: normal; overflow-wrap: anywhere;
   line-height: 1.5;
