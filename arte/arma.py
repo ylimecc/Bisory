@@ -81,7 +81,7 @@ def acomoda(piezas, ancho=1400, aire=2):
 
 
 def guarda(im, nombre, calidad):
-    ruta = os.path.join(JUEGO, "img", nombre + ".webp"); im.save(ruta, quality=calidad, method=6, alpha_quality=90); return os.path.getsize(ruta)
+    ruta = os.path.join(JUEGO, "img", nombre + ".webp"); im.save(ruta, quality=calidad, method=6, alpha_quality=100); return os.path.getsize(ruta)
 
 
 def main(carpeta):
@@ -89,7 +89,7 @@ def main(carpeta):
     with Pintor() as p:
         for m, mundo in enumerate(MUNDOS):
             for capa, c in CAPAS.items():
-                im = p.pinta(capa.upper(), m, c["ancho"] * c["detalle"] // 1, round((c["arriba"] - c["abajo"]) * c["detalle"]), 0, c["abajo"], 1 / c["detalle"], per=c["ancho"], muestras=16); peso[f"{mundo}-{capa}"] = guarda(borra(im, c["borra"]), f"{mundo}-{capa}", 80)
+                im = p.pinta(capa.upper(), m, c["ancho"] * c["detalle"] // 1, round((c["arriba"] - c["abajo"]) * c["detalle"]), 0, c["abajo"], 1 / c["detalle"], per=c["ancho"], muestras=16); peso[f"{mundo}-{capa}"] = guarda(borra(im, c["borra"]), f"{mundo}-{capa}", 92 if capa == "montes" else 82)
         piezas = [q for nombre, o in OBJETOS.items() for q in cuadros(p, nombre, *o)] + [q for nombre, o in NUBES.items() for q in cuadros(p, nombre, *o, contorno=False, detalle=DETALLE // 2)] + list(benny(carpeta))
         piezas += cuadros(p, "marco", "MARCO", (-1.5, -1.2, 1.5, 4.7), 2, False, contorno=False)
     hoja, sitio = acomoda(piezas); peso["hoja"] = guarda(hoja, "hoja", 88)
