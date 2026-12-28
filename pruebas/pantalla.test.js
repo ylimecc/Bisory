@@ -99,13 +99,13 @@ test("después de usar un botón con el mouse, la barra espaciadora sigue siendo
   assert.ok(p.tecla("Space").detenido);
   assert.ok(cima(p) > 1);
   p.clic("[data-j=suena]", 0);
-  assert.equal(p.activo, p.uno("[data-j=suena]"), "con el teclado, el foco se queda en el botón");
+  assert.ok(p.activo === p.uno("[data-j=suena]"), "con el teclado, el foco se queda en el botón");
   assert.ok(!p.tecla("Space").detenido, "ahí, espacio es del botón");
   assert.equal(cima(p), 0);
   p.clic("[data-j=para]", 0);
   p.avanzar(20);
   p.clic("[data-j=seguir]", 0);
-  assert.equal(p.activo, p.id("juego"), "un botón que desaparece no se lleva el foco");
+  assert.ok(p.activo === p.id("juego"), "un botón que desaparece no se lleva el foco");
   assert.equal(p.brincos, 0, "la página no se mueve sola");
 });
 

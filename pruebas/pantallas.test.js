@@ -123,11 +123,14 @@ test("al cruzar el portal se ven los dos mundos, cada uno de su lado, y Benny pa
     const [corte] = medio(torii), { piso } = p.juego.pintor;
     assert.ok(Math.abs(torii.y + torii.alto - piso) <= 3, "se apoya en el camino");
     assert.ok(benny(p)[0].turno > torii.turno);
-    for (const { hoja, recorte: { x, y, ancho: w, alto: h } } of paisaje){
+    for (const { hoja, recorte: { x, y, ancho: w, alto: h, puntos } } of paisaje){
       const orilla = hoja === "otono" ? x + w : x;
       assert.ok(Math.abs(orilla - corte) < 7, `${donde}: ${hoja} acaba en ${orilla} y el portal está en ${corte}`);
       assert.ok(hoja === "otono" ? x <= 0 : x + w >= ancho, `${donde}: ${hoja} llega hasta la orilla de la pantalla`);
       assert.ok(y <= 0 && y + h >= alto, `${donde}: y de arriba abajo`);
+      if (corte < 10 || corte > ancho - 10) continue;
+      const [X, Y] = [0, 1].map(eje => puntos.map(q => q[eje])), afuera = Math[hoja === "otono" ? "min" : "max"](...X);
+      assert.deepEqual(Y.filter((_, i) => X[i] === afuera), [Math.min(...Y), Math.max(...Y)], `${donde}: con sus esquinas`);
     }
     if (ve.length === 1) assert.ok(corte < -5 || corte > ancho + 5, `${donde}: falta un mundo, con el portal en ${corte}`);
     assert.equal(torii.alfa, 1);

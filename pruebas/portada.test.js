@@ -28,7 +28,7 @@ test("«Jugar» te da el control: aparece el marcador, se esconde la barra y la 
   assert.equal(estado(p), "corre");
   assert.ok(p.seVe(p.uno(".j-capa")));
   assert.ok(!p.seVe(p.uno(".mando")) && !p.seVe(p.uno("#juega")));
-  assert.equal(p.activo, p.uno("#juego"));
+  assert.ok(p.activo === p.uno("#juego"), "el teclado manda al juego");
   assert.deepEqual([p.raiz.aLaVista.nodo.id, p.raiz.aLaVista.block], ["ventana", "center"]);
   assert.equal(p.brincos, 0, "solo se mueve para centrar la ventana");
   assert.ok(p.notas.length > 0);
@@ -66,7 +66,7 @@ test("«Dejar de jugar» regresa la demostración y calla la música", async () 
   assert.equal(modo(p), "solo");
   assert.equal(estado(p), "corre");
   assert.ok(p.seVe(p.uno(".mando")));
-  assert.equal(p.activo, p.uno("#juega"));
+  assert.ok(p.activo === p.uno("#juega"), "el teclado regresa al botón");
   assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "false", "aunque la hubieran pausado antes de jugar");
   assert.equal(p.notas.length, notas);
   assert.equal(p.brincos, 0);
@@ -132,7 +132,7 @@ test("«Guardar replay» avisa en el idioma de la página, enseña el cuadro que
     assert.equal(p.uno("#voz").getAttribute("role"), "status");
     assert.equal(p.texto(aviso).trim(), dice);
     const [foto] = p.uno("#avisoFoto").lienzo.pintado;
-    assert.equal(foto.imagen, p.uno("#juego canvas"));
+    assert.ok(foto.imagen === p.uno("#juego canvas"), "la foto es de lo que se está viendo");
     assert.ok(foto.de[2] / foto.de[3] > 1.76 && foto.de[2] / foto.de[3] < 1.79,
       "el cuadro se recorta, no se aplasta");
     await p.respira();

@@ -102,6 +102,18 @@ test("si Benny cambia de lugar de golpe, el paliacate va con él; si se mueve po
   assert.equal(forma(90, -50), antes, "junto con él");
 });
 
+test("al correr y saltar va sobre el lomo: nunca asoma por la panza, sea la pantalla de 30 o de 144 cuadros", () => {
+  for (const cuadros of [30, 60, 120, 144]){
+    const p = new Paliacate();
+    for (let i = 0; i < 360; i++){
+      const t = i / cuadros % 1.4, y = Math.round(t < .62 ? 95 * (((t - .31) / .31) ** 2 - 1) : 2 * Math.sin(t * 22));
+      p.paso(1 / cuadros, 0, y, 190, .55);
+      const baja = Math.max(...pinta(p).de(ROJOS).map(q => q[1])) - y;
+      assert.ok(baja <= 8, `a ${cuadros} cuadros baja ${baja}`);
+    }
+  }
+});
+
 test("aguanta horas y cualquier brinco sin romperse", () => {
   const p = new Paliacate();
   for (let i = 0; i < 60000; i++){

@@ -201,7 +201,7 @@ const peso = sel => [...sel.matchAll(PARTES)].reduce((s, [, funcion, dentro, pse
 /* ---------- el lienzo ---------- */
 /* Apunta todo lo que se dibuja y revienta con un número imposible. Las medidas van en pixeles de la pantalla.
    pintado: imágenes. trazos: figuras rellenas, con la caja que las encierra. textos: letreros.
-   turno: en qué orden se dibujó. recorte: la caja fuera de la cual no se ve. */
+   turno: en qué orden se dibujó. recorte: la caja fuera de la cual no se ve, y sus puntos. */
 function lienzo(){
   const finitos = (que, args) => {
     for (const a of args)
@@ -276,7 +276,7 @@ function lienzo(){
       const [X, Y] = lleva(x, y);
       apunta(textos, { t, x: X, y: Y, color: propio.fillStyle, centrado: [propio.textAlign, propio.textBaseline] });
     },
-    clip(){ recorte = caja(puntos); },
+    clip(){ recorte = { ...caja(puntos), puntos }; },
     get abiertos(){ return guardados.length; },
     save(){
       guardados.push([m, recorte, propio.globalAlpha, propio.fillStyle, propio.globalCompositeOperation]);

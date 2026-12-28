@@ -71,6 +71,9 @@ test("el lago va detrás de los árboles, con su reflejo justo debajo del sol y 
       assert.ok(agua.y > medio(sol)[1] && abajo < piso, "entre el sol y el camino");
       assert.ok(Math.max(...turnos("capa1")) < agua.turno && rayas.at(-1).turno < Math.min(...turnos("capa2")));
       for (const t of rayas) assert.ok(t.alto === 1 && t.y > agua.y && t.y < abajo && t.ancho >= 4, `${donde}: en el agua`);
+      const filas = Array.from({ length: agua.alto - 1 }, (_, j) => rayas.filter(t => t.y === agua.y + 1 + j).length);
+      assert.ok(filas.every((n, j) => j % 3 ? n < 2 : n === 7 || n === 8), `${donde}: olas cada tres renglones: ${filas}`);
+      assert.ok(filas.some((n, j) => j % 3 && !n), `${donde}: el reflejo va cortado`);
       for (const t of rayas.filter(t => t.color === brillo)){
         const [[va], [toca]] = [t, sol].map(medio);
         assert.ok(Math.abs(va - toca) <= 4, `${donde}: el reflejo va en ${va} y el sol en ${toca}`);
@@ -212,6 +215,7 @@ test("cuando el tiempo regresa todo va al revés: las patas, las hojas, las raya
       L.push(benny(p).at(-1).nombre);
       X.push(piezas(p, "suelo")[0].x);
       rayas.push(trazos(p).filter(t => t.alto === 1 && t.ancho >= 40 && t.color === "#ffffff").map(t => t.x));
+      assert.match(trazos(p).at(-1).color.colores?.at(-1) ?? "", /^rgba\(20,110,150,/, "todo se ve azulado");
       const franjas = piezas(p, "video"), { fino } = p.juego.pintor;
       assert.equal(franjas.length, reducido ? 0 : 2, "dos franjas corridas, salvo con menos movimiento");
       for (const d of franjas) assert.deepEqual(d.de, [0, d.y, d.ancho, d.alto].map(v => v * fino), "sin deformarse");
@@ -272,6 +276,7 @@ test("con turbo, lo que tocas sale volando y parpadea hasta irse; un ave pisada,
     for (let i = 0; i < 110; i++){
       cuadro(p);
       L.push(piezas(p, tipo).length > 0);
+      if (o.roto) assert.ok(!trazos(p).some(t => t.color === "rgba(20,8,28,.42)"), "ya no tiene sombra en el camino");
     }
     assert.ok(o.roto);
     const veces = L.slice(0, 90).filter(Boolean).length;
@@ -308,6 +313,7 @@ test("el polvo es del color de cada mundo y sale de las patas; las chispas, de d
   efectos.paso(.05, vista);
   const { particulas } = efectos;
   assert.ok(particulas.some((q, i) => q.y > antes[i].y) && particulas.every((q, i) => q.vy < antes[i].vy), "saltan y caen");
+  assert.ok(particulas.every((q, i) => Math.abs(q.x - antes[i].x - q.vx * .05) < .01), "y avanzan a su paso");
   for (let i = 0; i < 60; i++) efectos.paso(1 / 60, vista);
   assert.equal(efectos.particulas.length, 0, "en un segundo no queda nada");
   for (let i = 0; i < 30; i++) efectos.avisa("record", partida);
@@ -370,12 +376,12 @@ test("las chispas se pintan donde van y se encogen hasta desaparecer", async () 
   assert.deepEqual([2, 1].map(v => L.includes(v)), [true, true], "poco a poco");
 });
 
-test("al correr levanta polvo en cada zancada, no en cada cuadro; en el aire, no", async () => {
-  const p = await empieza(), { efectos } = p.juego.pintor, cuenta = vista => {
+test("al correr levanta polvo en cada zancada, no en cada cuadro; en el aire o cuando el tiempo regresa, no", async () => {
+  const p = await empieza(), { efectos } = p.juego.pintor, cuenta = (vista, estado = "corre") => {
     efectos.particulas.length = 0;
     let zancada = 0, n = 0, antes = 0;
     for (let i = 0; i < 120; i++){
-      efectos.paso(1 / 60, { vista: { ...g(p), vivo: true, zancada, ...vista }, estado: "corre" });
+      efectos.paso(1 / 60, { vista: { ...g(p), vivo: true, zancada, ...vista }, estado });
       n += Math.max(0, efectos.particulas.length - antes);
       antes = efectos.particulas.length;
       zancada += 20 / 60;
@@ -385,6 +391,7 @@ test("al correr levanta polvo en cada zancada, no en cada cuadro; en el aire, no
   const n = cuenta({ piso: true });
   assert.ok(n >= 12 && n <= 24, `${n} en 5 zancadas completas`);
   assert.equal(cuenta({ piso: false }), 0);
+  assert.equal(cuenta({ piso: true }, "regresa"), 0);
 });
 
 /* ---------- la cámara ---------- */
@@ -409,6 +416,17 @@ test("un golpe sacude la cámara menos de medio segundo; a quien pide menos movi
     for (const eje of [0, 1]) assert.equal(L.some(v => v[eje] > 1), !reducido);
     assert.ok(L.slice(26).flat().every(v => v === 0), "se acaba pronto");
   }
+});
+
+test("empujar algo con el turbo también sacude la cámara, pero apenas", async () => {
+  const { efectos } = (await empieza()).juego.pintor, sacude = aviso => {
+    efectos.avisa(aviso, { g: g0 });
+    return Math.max(...Array.from({ length: 40 }, () => {
+      efectos.paso(1 / 60, { vista: g0, estado: "corre" });
+      return efectos.camara.map(Math.abs);
+    }).flat());
+  }, g0 = { x: 100, y: 0, v: 12, mundo: 0, vivo: true, piso: false, zancada: 0 };
+  assert.deepEqual([sacude("empuja"), sacude("golpe") > 2, sacude("hueso")], [1, true, 0]);
 });
 
 test("en pausa todo se queda quieto, hasta las nubes", async () => {
