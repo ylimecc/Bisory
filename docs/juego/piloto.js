@@ -1,8 +1,8 @@
 /* El piloto automático: juega la demostración de la portada y, en las pruebas, comprueba que siempre se puede pasar. */
 import { CAJAS, COCHE, SALTO, salta, suelta } from "./reglas.js";
 
-// segundos entre que despega y pasa justo por encima
-const ANTES = SALTO.impulso / SALTO.sube - .03;
+// segundos entre que decide brincar y llega a lo más alto; despega en el cuadro siguiente
+const ANTES = SALTO.impulso / SALTO.sube + .015;
 
 export function piloto(g) {
   if (!g.piso) return;   // en el aire no suelta: salto completo

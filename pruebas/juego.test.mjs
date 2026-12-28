@@ -44,8 +44,8 @@ test("dejar la tecla hace un salto más alto que un toque, y los dos regresan al
   assert.ok(largo > corto + .5, `largo ${largo}, corto ${corto}`);
   assert.ok(corto > R.CAJAS.cono[1] + .15, `el salto corto, de ${corto.toFixed(2)} m, libra un cono`);
 });
-test("el salto llega igual de alto en pantallas de 60, 90 y 144 Hz", () => {
-  const altos = [60, 90, 144].map(hz => { const g = vacia(); R.salta(g); return pico(g, 1.5, { hz }); });
+test("el salto llega igual de alto en pantallas de 60, 90 y 144 Hz, y en un equipo que apenas da 20", () => {
+  const altos = [20, 60, 90, 144].map(hz => { const g = vacia(); R.salta(g); return pico(g, 1.5, { hz }); });
   assert.ok(Math.max(...altos) - Math.min(...altos) < .05, altos.join());
 });
 test("un salto completo dura menos de 0.85 s: Benny ya cayó cuando llega lo que sigue", () => {
@@ -112,14 +112,34 @@ test("la paloma alta no toca a Benny si sigue de frente; si brinca, choca", () =
     golpes += !h.vivo;
   } assert.ok(golpes >= 3, `${golpes} golpes`);
 });
-test("caer sobre una paloma la libra, rebota y da puntos", () => {
-  const g = vacia();
-  Object.assign(g, { piso: false, y: 1.9, vy: -3 });
-  const o = pon(g, "paloma", .5, R.PALOMA.baja), avisos = corre(g, .5);
+test("choca justo donde empieza y termina cada caja, ni antes ni después", () => {
+  const toca = (tipo, dx, y, benny = {}) => {
+    const g = Object.assign(vacia(), { piso: false, ...benny });
+    pon(g, tipo, dx, y);
+    R.paso(g, 1e-6);
+    return !g.vivo;
+  };
+  const [izq, abajo, ancho] = R.COCHE, arriba = R.BENNY[1] + R.BENNY[3];
+  for (const [tipo, [w, h]] of Object.entries(R.CAJAS)) for (const [dentro, d] of [[true, -.01], [false, .01]]) {
+    assert.equal(toca(tipo, izq + ancho + w / 2 + d, 0), dentro, `${tipo} de frente`);
+    assert.equal(toca(tipo, izq - w / 2 - d, 0), dentro, `${tipo} por detrás`);
+    assert.equal(toca(tipo, 0, 0, { y: h - abajo + d, vy: 1 }), dentro, `${tipo} por encima`);
+    assert.equal(toca(tipo, 0, arriba + d), dentro, `${tipo} por arriba de Benny`);
+  }
+});
+test("caer sobre una paloma la libra, rebota y da puntos; con lo demás, o de otra forma, no", () => {
+  const encima = (tipo, benny) => {
+    const g = Object.assign(vacia(), { piso: false, y: 1, vy: -3, ...benny });
+    return { g, o: pon(g, tipo, .5, tipo === "paloma" ? R.PALOMA.baja : 0), avisos: corre(g, .1) };
+  }, { g, o, avisos } = encima("paloma");
   assert.ok(avisos.includes("rebote"));
   assert.equal(g.vivo, true);
   assert.equal(o.roto, true);
+  assert.ok(g.vy > 5, "Benny sube otra vez");
+  assert.ok(o.y < R.PALOMA.baja, "la paloma cae");
   assert.equal(g.extra, R.PUNTOS.rebote);
+  for (const [que, tipo, benny] of [["un cono no rebota", "cono", {}], ["de subida choca", "paloma", { y: .9, vy: 1 }],
+    ["por debajo choca", "paloma", { y: .2 }]]) assert.equal(encima(tipo, benny).g.vivo, false, que);
 });
 test("lo que choca es más chico que lo que se ve, para que nunca se sienta injusto", () => {
   for (const [tipo, [w, h]] of Object.entries(R.CAJAS))
@@ -144,20 +164,41 @@ test("cada hueso se recoge una sola vez; doce llenan la carga y dan un replay, h
   assert.equal(cuantos(avisos, "carga"), 2, "los que sobran no cuentan");
   assert.equal(g.carga, 0, "con los tres llenos ya no se junta más");
 });
+test("los puntos son los metros, más cinco por hueso; cada cien se avisa una vez", () => {
+  const g = vacia();
+  g.premios.push({ tipo: "hueso", x: g.x + 2, y: .7 }, { tipo: "hueso", x: g.x + 3, y: .7 });
+  const avisos = corre(g, 60);
+  assert.equal(g.huesos, 2);
+  assert.equal(g.puntos, Math.floor(g.x) + 10);
+  assert.equal(cuantos(avisos, "cien"), Math.floor(g.puntos / 100));
+  g.extra += 450;
+  assert.equal(cuantos(corre(g, .1), "cien"), 1, "un brinco de puntos no suena cinco veces");
+  assert.ok(g.cien > g.puntos && g.cien <= g.puntos + 100);
+});
 test("la pelota da el turbo: empuja lo que toca, corre más y al acabar deja un momento de gracia", () => {
   const g = vacia();
   g.premios.push({ tipo: "pelota", x: g.x + 2, y: .8 });
   corre(g, .5);
   assert.ok(g.turbo > 0);
   const o = pon(g, "hidrante", 6), rapido = g.v;
-  const avisos = corre(g, 2);
+  const avisos = corre(g, .7);
   assert.equal(g.vivo, true);
   assert.equal(o.roto, true);
+  assert.ok(o.x > g.x + 1 && o.y > 1, "sale volando hacia adelante");
   assert.ok(avisos.includes("empuja"));
+  corre(g, 1.3);
   assert.ok(g.v > rapido * 1.05 || g.v > R.V0 * 1.2, `${g.v} m/s`);
   const fin = corre(g, R.TURBO);
-  assert.ok(fin.includes("turbo-fin"));
+  assert.equal(cuantos(avisos, "turbo-fin"), 0);
+  assert.equal(cuantos(fin, "turbo-fin"), 1);
   assert.equal(g.turbo, 0);
+  // hasta el último instante de los dos
+  for (const [que, avisa] of [["turbo", "empuja"], ["gracia", undefined]]) {
+    const q = Object.assign(vacia(), { [que]: .2 });
+    pon(q, "cono", 1);
+    assert.deepEqual(corre(q, .1), [avisa].filter(Boolean), que);
+    assert.equal(q.vivo, true, que);
+  }
   const h = vacia();
   h.turbo = .05;
   corre(h, .06);
@@ -185,6 +226,86 @@ test("siempre se puede pasar: 100 partidas de 5 minutos sin un solo choque", () 
   for (const ancho of [9, 11, 14, 17, 22]) for (const hz of [60, 144]) for (let s = 1; s <= 10; s++) {
     const g = R.nueva({ ancho, semilla: s * 97 + ancho }); corre(g, 300, { hz, cada: piloto });
     assert.ok(g.vivo, `chocó: ancho ${ancho}, ${hz} Hz, semilla ${s}, a los ${g.t.toFixed(1)} s con ${g.choque?.tipo}`);
+  }
+});
+/* Lo que sale al camino mientras el piloto juega: un grupo cada vez, con sus premios. `cada` ve la partida en cada cuadro. */
+function camino({ seg = 150, cada = () => {}, extra = 0, ...o }) {
+  const g = Object.assign(R.nueva(o), { extra, pelota: o.pelota ?? Infinity }), vistos = new Set(), L = [];
+  corre(g, seg, { cada: g => {
+    const nuevos = lista => g[lista].filter(q => !vistos.has(q) && vistos.add(q));
+    const cosas = nuevos("cosas"), premios = nuevos("premios");
+    if (cosas.length) L.push({ cosas, premios, v: g.v, x: g.x, donde: cosas.map(c => c.x) });
+    piloto(g);
+    cada(g, L);
+  } });
+  assert.ok(g.vivo);
+  return L;
+}
+const CAMINOS = [9, 14, 22].flatMap(ancho => [1, 2, 3, 4].map(s => ({ ancho, semilla: s * 41 + ancho })));
+const medio = L => L.reduce((s, v) => s + v, 0) / L.length;
+
+test("salen todas las figuras: sueltas, en grupos de dos y de tres, y palomas bajas y altas", () => {
+  const vistas = new Set(CAMINOS.flatMap(o => camino({ ...o, extra: 600 })).map(({ cosas }) =>
+    cosas.map(c => c.tipo + (c.y > 2 ? " alta" : "")).join("+")));
+  assert.deepEqual([...vistas].sort(), ["cono", "cono+cono", "cono+cono+cono", "cono+hidrante", "hidrante",
+    "hidrante+cono+hidrante", "paloma", "paloma alta", "valla"]);
+});
+test("en un grupo nada se encima, y entre un grupo y otro hay al menos 0.95 s libres, menos cuando ya llevas puntos", () => {
+  const espera = extra => {
+    const L = [];
+    for (const o of CAMINOS) {
+      let fin = null;
+      for (const { cosas, donde, v } of camino({ ...o, extra, seg: 60 })) {
+        for (let i = 1; i < cosas.length; i++) assert.ok(donde[i] - donde[i - 1] >= 1, "encimados");
+        const orilla = (i, lado) => donde.at(i) + lado * R.CAJAS[cosas.at(i).tipo][0] / 2;
+        if (fin !== null && !cosas[0].vx) L.push((orilla(0, -1) - fin) / v);
+        fin = cosas[0].vx ? null : orilla(-1, 1);
+      }
+    }
+    assert.ok(Math.min(...L) >= .94, `${Math.min(...L)} s`);
+    return medio(L);
+  };
+  const pocos = espera(0), muchos = espera(3000);
+  assert.ok(muchos < pocos - .1, `${pocos} y ${muchos}`);
+});
+test("ningún hueso está en un lugar imposible: jugando bien se recogen todos, también las pelotas", () => {
+  for (const o of CAMINOS) {
+    let quedan = 0;
+    const L = camino({ ...o, pelota: 130, cada: g => { quedan += g.premios.some(p => p.x < g.x - 3); } });
+    assert.equal(quedan, 0);
+    assert.ok(L.flatMap(l => l.premios).length > 200);
+  }
+});
+test("los huesos van en arco sobre lo que se brinca y en fila bajo la paloma alta, y las palomas llegan a tiempo", () => {
+  const cruces = [];
+  for (const o of CAMINOS) {
+    const L = camino({ ...o, cada: (g, L) => {
+      for (const l of L.filter(l => l.centro && !l.ya && g.x >= l.centro)) { l.ya = true; cruces.push(l.cosas[0].x - g.x); }
+      const l = L.at(-1);
+      if (l && !l.centro && l.cosas[0].vx && l.premios.length >= 5) l.centro = medio(l.premios.slice(0, 5).map(p => p.x));
+    } });
+    for (const { cosas, premios, donde } of L.filter(l => l.premios.length >= 5)) {
+      const cinco = premios.slice(0, 5), [a, b, c, d, e] = cinco.map(p => p.y);
+      if (cosas[0].y > 2) assert.ok(cinco.every(p => p.y < 1), "en fila, abajo");
+      else assert.ok(a < b && b < c && c > d && d > e && c > 3, "en arco: el de en medio, en lo más alto del salto");
+      if (!cosas[0].vx) assert.ok(Math.abs(cinco[2].x - (donde[0] + donde.at(-1)) / 2) < .01, "al centro del grupo");
+      const largo = cinco[4].x - cinco[0].x;
+      assert.ok(largo > 3 && largo < 7, `${largo} m`);
+    }
+  }
+  assert.ok(cruces.length > 40);
+  assert.ok(cruces.every(d => Math.abs(d) < .5), `a ${Math.max(...cruces.map(Math.abs)).toFixed(2)} m`);
+});
+test("la pelota sale sola, en lo más alto de un arco, después de los 130 m y muy de vez en cuando", () => {
+  for (const o of CAMINOS) {
+    const L = camino({ ...o, pelota: 130 }).flatMap(({ premios }) => {
+      const pelotas = premios.filter(p => p.tipo === "pelota");
+      assert.ok(pelotas.length <= 1);
+      if (pelotas.length) assert.equal(premios.indexOf(pelotas[0]), 2, "la de en medio");
+      return pelotas.map(p => p.y > 3 && premios[0].x + 1);
+    });
+    assert.ok(L.length >= 2 && L[0] > 130, L.join());
+    for (let i = 1; i < L.length; i++) assert.ok(L[i] - L[i - 1] > 370, L.join());
   }
 });
 /* Cuántos segundos hay para brincar un grupo y librarlo, a la velocidad que lleva la partida. */
@@ -221,6 +342,19 @@ test("una persona también puede: siempre hay al menos 0.18 s de margen para bri
   if (process.env.VER) console.log("peor margen", peor, "grupos", vistos.size);
   assert.ok(vistos.size > 60, `solo vi ${vistos.size} grupos`);
   assert.ok(peor[0] >= .18, `margen de ${peor[0].toFixed(2)} s en ${peor[1]}`);
+});
+test("en la demostración, Benny pasa justo por encima del centro de cada grupo", () => {
+  for (const o of CAMINOS) {
+    let subia = false;
+    const lejos = [];
+    camino({ ...o, cada: (g, L) => {
+      const baja = subia && g.vy <= 0;
+      subia = g.vy > 0;
+      const l = L.findLast(l => !l.cosas[0].vx && l.donde[0] < g.x + 3 && l.donde.at(-1) > g.x - 3);
+      if (baja && l) lejos.push(Math.abs(g.x - (l.donde[0] + l.donde.at(-1)) / 2));
+    } });
+    assert.ok(lejos.length > 20 && Math.max(...lejos) < .3, `a ${Math.max(...lejos).toFixed(2)} m, ${lejos.length}`);
+  }
 });
 test("los cuatro mundos llegan en orden y después vuelve el primero", () => {
   const g = R.nueva({ ancho: 17, semilla: 5 }), orden = [], avisos = corre(g, 110, { cada: g => {
@@ -272,9 +406,26 @@ test("si la ventana cambia de tamaño a media partida, de golpe o poco a poco, s
     assert.ok(g.v <= R.tope(a) && g.v > R.tope(a) * .8, `${g.v} m/s`);
   }
 });
-test("el récord se anuncia una sola vez, y nunca en la primera partida", () => {
+test("al cambiar de tamaño solo se vuelve a sembrar lo de adelante, y si cambia muy poco, nada", () => {
+  const g = vacia({ ancho: 17 }), roto = pon(g, "cono", 5, 0, 1), atras = pon(g, "cono", -3);
+  roto.roto = true;
+  pon(g, "valla", 9);
+  g.premios.push({ tipo: "hueso", x: g.x + 9, y: 1 }, { tipo: "hueso", x: g.x - 3, y: 1 });
+  R.ajusta(g, 16.8);
+  assert.deepEqual([g.cosas.length, g.premios.length, g.siembra], [3, 2, Infinity]);
+  assert.equal(g.ancho, 16.8);
+  R.ajusta(g, 9);
+  assert.deepEqual(g.cosas, [roto, atras]);
+  assert.equal(g.premios.length, 1);
+  assert.ok(g.siembra > g.x + 12 && g.siembra < g.x + 20, "lo siguiente sale adelante, con tiempo de verlo");
+});
+test("el récord se anuncia una sola vez, al pasarlo y no al empatarlo, y nunca en la primera partida", () => {
   assert.equal(cuantos(corre(vacia({ record: 40 }), 10), "record"), 1);
   assert.equal(cuantos(corre(vacia(), 10), "record"), 0);
+  const g = Object.assign(vacia({ record: 40 }), { x: 40.2 });
+  assert.deepEqual(corre(g, 1 / HZ), []);
+  assert.equal(g.puntos, 40);
+  assert.deepEqual(corre(g, .1), ["record"]);
 });
 test("la misma semilla da la misma partida", () => {
   const final = s => {

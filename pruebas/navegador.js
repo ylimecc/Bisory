@@ -67,22 +67,26 @@ class Nodo {
     assert.ok(leido === html.length && abiertos.length === 1, "HTML que la prueba no entiende");
   }
   get classList(){
-    const c = new Set((this.className ?? "").split(" ").filter(Boolean)), guardar = () => {
+    const c = new Set((this.className ?? "").split(" ").filter(Boolean));
+    const toggle = (x, si = !c.has(x)) => {
+      if (si) c.add(x); else c.delete(x);
       this.className = [...c].join(" ");
+      return si;
     };
-    const toggle = (x, si = !c.has(x)) => { si ? c.add(x) : c.delete(x); guardar(); return si; };
     return { toggle, add: x => { toggle(x, true); }, remove: x => { toggle(x, false); }, contains: x => c.has(x) };
   }
   get dataset(){
-    return new Proxy({}, { get: (_, k) => this.atributos["data-" + k], set: (_, k, v) => {
-      this.setAttribute("data-" + k, v); return true;
-    } });
+    return new Proxy({}, {
+      get: (_, k) => this.atributos["data-" + k],
+      set: (_, k, v) => { this.setAttribute("data-" + k, v); return true; },
+    });
   }
   querySelectorAll(sel){ return this.todos.filter(n => lista(sel).some(s => coincide(n, s))); }
   querySelector(sel){ return this.querySelectorAll(sel)[0] ?? null; }
   closest(sel){ return [this, ...this.ancestros].find(n => n.tag && lista(sel).some(s => coincide(n, s))) ?? null; }
   animate(cuadros, opciones){
-    this.animaciones.push({ cuadros, ...opciones }); return { finished: Promise.resolve() };
+    this.animaciones.push({ cuadros, ...opciones });
+    return { finished: Promise.resolve() };
   }
   // sin preventScroll, el navegador mueve la página hasta aquí
   focus({ preventScroll = false } = {}){ this.raiz.activo = this; if (!preventScroll) this.raiz.brincos++; }
@@ -98,36 +102,29 @@ class Nodo {
 }
 Object.assign(Nodo.prototype, { clientWidth: 100, clientHeight: 100, offsetWidth: 100, offsetHeight: 100,
   offsetLeft: 0, offsetTop: 0 });
-for (const [prop, atr] of Object.entries({ lang: "lang", href: "href", src: "src", className: "class", value: "value",
-  id: "id" }))
-  Object.defineProperty(Nodo.prototype, prop, { get(){
-    return this.atributos[atr];
-  }, set(v){
-    this.atributos[atr] = v;
-  } });
-Object.defineProperty(Nodo.prototype, "checked", { get(){
-  return "checked" in this.atributos;
-}, set(v){
-  if (v) this.atributos.checked = ""; else delete this.atributos.checked;
-} });
-for (const lado of ["width", "height"])
-  Object.defineProperty(Nodo.prototype, lado, { get(){
-    return Number(this.atributos[lado]);
-  }, set(v){
-    this.atributos[lado] = v;
-  } });
+/* Propiedades que en realidad son atributos. */
+const refleja = (prop, atr = prop, lee = v => v) => Object.defineProperty(Nodo.prototype, prop, {
+  get(){ return lee(this.atributos[atr]); },
+  set(v){ this.atributos[atr] = v; },
+});
+for (const prop of ["lang", "href", "src", "value", "id"]) refleja(prop);
+refleja("className", "class");
+for (const lado of ["width", "height"]) refleja(lado, lado, Number);
+Object.defineProperty(Nodo.prototype, "checked", {
+  get(){ return "checked" in this.atributos; },
+  set(v){ if (v) this.atributos.checked = ""; else delete this.atributos.checked; },
+});
 class Estilo { setProperty(n, v){ this[n] = v; } }
 
 /* ---------- la hoja de estilo como lista de reglas ---------- */
 const lista = sel => sel.split(/,(?![^(]*\))/).map(s => s.trim());
 function leerCss(css, medio = ""){
-  return [...css.replace(/\/\*[^]*?\*\//g, "").matchAll(/([^{}]+)\{((?:[^{}]|\{[^{}]*\})*)\}/g)].flatMap(([, sel,
-    cuerpo]) => {
-    sel = sel.trim();
+  const reglas = css.replace(/\/\*[^]*?\*\//g, "").matchAll(/([^{}]+)\{((?:[^{}]|\{[^{}]*\})*)\}/g);
+  return [...reglas].flatMap(([, crudo, cuerpo]) => {
+    const sel = crudo.trim();
     if (/^@(media|container|supports)/.test(sel)) return leerCss(cuerpo, sel);
-    const d = Object.fromEntries([...cuerpo.matchAll(/([\w-]+)\s*:\s*([^;{}]+)/g)].map(([, prop, v]) =>
-      [prop, v.trim()]));
-    return { medio, sel: lista(sel), cuerpo, d };
+    const pares = [...cuerpo.matchAll(/([\w-]+)\s*:\s*([^;{}]+)/g)].map(([, prop, v]) => [prop, v.trim()]);
+    return { medio, sel: lista(sel), cuerpo, d: Object.fromEntries(pares) };
   });
 }
 const PARTES = /:(not|is|has)\(((?:[^()]|\([^()]*\))*)\)|(::?[\w-]+)|([#.][\w-]+)|\[([\w-]+)(?:="?([^\]"]*)"?)?\]|([\w-]+)/g;
@@ -172,9 +169,9 @@ function lienzo(){
     } };
   };
   const propio = {
-    pintado, textos, rellenos: 0, globalAlpha: 1, createLinearGradient: degradado, createRadialGradient: (...a) => {
-      assert.ok(a[2] >= 0 && a[5] >= 0, "radio negativo"); return degradado(...a);
-    },
+    pintado, textos, rellenos: 0, globalAlpha: 1,
+    createLinearGradient: degradado,
+    createRadialGradient(...a){ assert.ok(a[2] >= 0 && a[5] >= 0, "radio negativo"); return degradado(...a); },
     drawImage(imagen, ...a){   // x, y, ancho y alto en la pantalla; de: el pedazo de la imagen
       finitos("drawImage", a);
       assert.ok(imagen.width > 0 && imagen.height > 0, "imagen vacía");
@@ -183,24 +180,21 @@ function lienzo(){
       pintado.push({ imagen, de, x: A * x + C * y + X, y: B * x + D * y + Y, ancho: Math.hypot(A, B) * w,
         alto: Math.hypot(C, D) * h, giro: Math.atan2(B, A), alfa: propio.globalAlpha });
     },
-    fillRect(...a){ finitos("fillRect", a); propio.rellenos++; }, fill(){ propio.rellenos++; },
-    fillText(t, ...a){ finitos("fillText", a); textos.push(t); }, get abiertos(){ return guardados.length; },
-    save(){ guardados.push([m, propio.globalAlpha]); }, restore(){
-      [m, propio.globalAlpha] = guardados.pop() ?? assert.fail("restore de más");
-    },
-    setTransform(...a){
-      finitos("setTransform", a); m = a;
-    }, translate(x, y){
-      finitos("translate", [x, y]); por([1, 0, 0, 1, x, y]);
-    }, scale(x, y){
-      finitos("scale", [x, y]); por([x, 0, 0, y, 0, 0]);
-    }, rotate(r){
-      finitos("rotate", [r]); por([Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]);
-    },
+    fillRect(...a){ finitos("fillRect", a); propio.rellenos++; },
+    fill(){ propio.rellenos++; },
+    fillText(t, ...a){ finitos("fillText", a); textos.push(t); },
+    get abiertos(){ return guardados.length; },
+    save(){ guardados.push([m, propio.globalAlpha]); },
+    restore(){ [m, propio.globalAlpha] = guardados.pop() ?? assert.fail("restore de más"); },
+    setTransform(...a){ finitos("setTransform", a); m = a; },
+    translate(x, y){ finitos("translate", [x, y]); por([1, 0, 0, 1, x, y]); },
+    scale(x, y){ finitos("scale", [x, y]); por([x, 0, 0, y, 0, 0]); },
+    rotate(r){ finitos("rotate", [r]); por([Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]); },
   };
-  return new Proxy(propio, { get: (o, k) => k in o ? o[k] : (...a) => finitos(String(k), a), set: (o, k, v) => {
-    finitos(String(k), [v]); o[k] = v; return true;
-  } });
+  return new Proxy(propio, {
+    get: (o, k) => k in o ? o[k] : (...a) => finitos(String(k), a),
+    set: (o, k, v) => { finitos(String(k), [v]); o[k] = v; return true; },
+  });
 }
 
 /* ---------- el sonido: apunta cada nota y revienta con lo que un navegador rechazaría ---------- */
@@ -214,10 +208,12 @@ const sonido = (ahora, notas, contextos) => class {
   state = "suspended"; destination = {}; sampleRate = 800;
   constructor(){
     contextos.push(this);
-    const nodo = tipo => ({ gain: new Parametro(1), frequency: new Parametro(440), delayTime: new Parametro(), connect: a => a, start(t){
-      assert.ok(t >= 0); notas.push({ tipo, f: this.frequency.value, t, nodo: this });
-    }, stop(){
-    } });
+    const nodo = tipo => ({
+      gain: new Parametro(1), frequency: new Parametro(440), delayTime: new Parametro(),
+      connect: a => a,
+      start(t){ assert.ok(t >= 0); notas.push({ tipo, f: this.frequency.value, t }); },
+      stop(){},
+    });
     for (const tipo of ["Gain", "BiquadFilter", "Delay", "DynamicsCompressor", "Oscillator", "BufferSource"])
       this["create" + tipo] = () => nodo(tipo);
   }
