@@ -38,9 +38,25 @@ test("nada resbala ni tiembla: el camino y lo que está parado en él se mueven 
   }
 });
 
+test("el camino queda justo donde pisan, y cada capa asoma detrás de la que sigue, sin dejar huecos", async () => {
+  const p = await empieza();
+  for (const [mundo, { clave }] of MUNDOS.entries()){
+    retrato(p, { mundo, x: 300 });
+    const { piso } = p.juego.pintor, { capas, suelo } = PAISAJES[clave], de = n => piezas(p, n).find(d => d.hoja === clave);
+    const abajo = de("suelo"), [nubes, ...fondo] = capas.map((_, i) => de("capa" + i));
+    assert.equal(abajo.y - suelo.y, piso, clave);
+    assert.ok(nubes.y + nubes.alto < piso - 80, `${clave}: las nubes van en el cielo`);
+    for (const [i, c] of fondo.entries()){
+      const sigue = fondo[i + 1] ?? abajo;
+      assert.ok(c.y < piso - 100, `${clave}: la capa ${i + 1} se ve sobre el camino`);
+      assert.ok(c.y + c.alto >= sigue.y && c.y + c.alto > piso - 60, `${clave}: la capa ${i + 1} no flota`);
+    }
+  }
+});
+
 test("el lago va detrás de los árboles, con su reflejo justo debajo del sol y olas que pasan con la cámara", () =>
   enCada((p, donde) => {
-    const { claro, hondo, brillo, olas } = MUNDOS[0].agua, { ancho } = p.juego.pintor, crece = [0, 0];
+    const { claro, hondo, brillo, olas } = MUNDOS[0].agua, { ancho, piso } = p.juego.pintor, crece = [0, 0];
     const mira = (x, dt = 0) => {
       retrato(p, { mundo: 0, x }, { dt });
       return trazos(p).filter(t => [claro, hondo, brillo, olas].includes(t.color));
@@ -52,6 +68,7 @@ test("el lago va detrás de los árboles, con su reflejo justo debajo del sol y 
       assert.deepEqual([agua.color, fondo.color, horizonte.color], [claro, hondo, brillo]);
       assert.ok(fondo.y > agua.y + 6 && fondo.y < abajo - 6 && fondo.y + fondo.alto === abajo, "más hondo hacia abajo");
       assert.deepEqual([horizonte.y, horizonte.alto], [agua.y, 1]);
+      assert.ok(agua.y > medio(sol)[1] && abajo < piso, "entre el sol y el camino");
       assert.ok(Math.max(...turnos("capa1")) < agua.turno && rayas.at(-1).turno < Math.min(...turnos("capa2")));
       for (const t of rayas) assert.ok(t.alto === 1 && t.y > agua.y && t.y < abajo && t.ancho >= 4, `${donde}: en el agua`);
       for (const t of rayas.filter(t => t.color === brillo)){
