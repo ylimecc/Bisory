@@ -785,6 +785,22 @@ test("mientras llega el juego solo se ve el aviso; si algo falla, lo vuelve a pe
   assert.equal(p.estilo(p.uno("#juego canvas"), "opacity"), "1");
 });
 
+test("mientras llega, ni las teclas ni los toques lo empiezan; si ya pidieron jugar, abre con la tarjeta", async () => {
+  const p = await arma({ opciones: { auto: true } }), viene = p.juego.abre();
+  p.juego.jugar();
+  p.tecla("Space");
+  toca(p);
+  p.avanzar(500);
+  assert.equal(leido(p, "#juego"), "Benny viene en camino");
+  assert.equal(p.notas.length, 0, "sin nada que ver, tampoco hay música");
+  await viene;
+  p.avanzar(50);
+  assert.equal(estado(p), "lista");
+  p.clic("[data-j=jugar]");
+  p.avanzar(50);
+  assert.equal(estado(p), "corre");
+});
+
 test("si las imágenes de un mundo no llegan, se sigue en el anterior", async () => {
   const p = await empieza({ sinImagen: /nieve-medio/ }), ve = mundo => {
     g(p).mundo = mundo;

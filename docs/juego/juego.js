@@ -65,7 +65,11 @@ export class Juego {
   }
 
   /* ---------- lo que se puede pedir ---------- */
-  salta() { this.sonido.despierta(); this.partida.pulsa(); }
+  salta() {
+    if (!this.lista) return;   // mientras llega no hay nada que ver: tampoco empieza ni suena
+    this.sonido.despierta();
+    this.partida.pulsa();
+  }
   jugar() {
     this.#nueva(false);
     this.caja.focus({ preventScroll: true });
