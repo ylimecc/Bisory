@@ -34,7 +34,7 @@ export class Sonido {
   despierta() {
     if (!window.AudioContext) return;
     if (!this.#ac) this.#arma();
-    if (this.#ac.state !== "running") this.#ac.resume().catch(() => {});
+    this.#ac.resume().catch(() => {});
   }
   #arma() {
     const ac = this.#ac = new AudioContext(), pieza = (tipo, ajustes = {}) => {
@@ -125,10 +125,8 @@ export class Sonido {
     this.calla(.01);
     this.musica.gain.setTargetAtTime(MUSICA, ac.currentTime + .02, .06);
     this.tapa.frequency.setTargetAtTime(7000, ac.currentTime, .12);
-    this.#prox = ac.currentTime + .06;
-    const sigue = () => this.agenda(ac.currentTime + .2);
-    sigue();
-    this.#reloj = setInterval(sigue, 60);
+    this.#prox = ac.currentTime + .1;
+    this.#reloj = setInterval(() => this.agenda(ac.currentTime + .2), 60);
   }
   calla(lento = .15) {
     clearInterval(this.#reloj);

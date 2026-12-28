@@ -51,7 +51,7 @@ export class Efectos {
   };
   avisa(aviso, partida) { Efectos.AVISOS[aviso]?.(this, partida.g); }
 
-  suelta(p) { if (this.particulas.length < 160) this.particulas.push({ t: 0, giro: 0, gira: 0, ...p }); }
+  suelta(p) { if (this.particulas.length < 160) this.particulas.push({ t: 0, giro: 0, gira: 0, crece: 0, ...p }); }
   polvo(g, n, dx) {
     for (let i = 0; i < n; i++)
       this.suelta({ x: g.x + dx + (Math.random() - .5) * 1.8, y: .08, vx: g.v * .45 + (Math.random() - .6) * 2.4,
@@ -74,7 +74,7 @@ export class Efectos {
       p.y += p.vy * dt;
       p.vy -= p.peso * dt;
       p.giro += p.gira * dt;
-      if (p.crece) p.radio += p.crece * dt * p.radio * 2;
+      p.radio *= 1 + p.crece * dt * 2;
     }
     this.particulas = this.particulas.filter(p => p.t < p.vida);
   }

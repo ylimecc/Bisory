@@ -44,7 +44,6 @@ export class Pintor {
       await espera(segundos);
       return this.prepara(Math.min(segundos * 2, 16));
     }
-    this.#ajustaHoja();
   }
   /* Los demás mundos llegan después; si uno no llega, se sigue en el anterior. */
   async abreLosDemas() { for (let i = 1; i < CUANTOS; i++) await this.#abreMundo(i).catch(() => {}); }
@@ -84,7 +83,7 @@ export class Pintor {
     return l;
   }
   #ajustaHoja() {
-    if (!this.#hoja || !this.k) return;
+    if (!this.#hoja) return;
     const [, , ancho, , , , metros] = HOJA.coche;
     this.escala = Math.min(1, this.k * metros / ancho * 1.05);
     this.#hojaChica = this.#copia(this.#hoja, this.#hoja.width * this.escala, this.#hoja.height * this.escala);
@@ -128,7 +127,7 @@ export class Pintor {
     const [px, py, pw, ph, izq, arriba, ancho, alto] = HOJA[nombre], c = this.ctx, e = this.escala;
     c.save();
     c.translate(this.#x(x), this.#y(y));
-    if (giro) c.rotate(-giro);
+    c.rotate(-giro);
     c.scale(sx, sy);
     c.globalAlpha *= alfa;
     c.drawImage(this.#hojaChica, px * e, py * e, pw * e, ph * e, izq * this.k, -arriba * this.k, ancho * this.k,

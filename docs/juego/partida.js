@@ -28,19 +28,18 @@ export class Partida {
     this.g = Reglas.nueva({ ancho: this.ancho, semilla: this.semilla(), record: this.record });
     this.vista = this.g;
     this.#ritmo = 1;
-    this.#estrena();
+    this.#cinta = new Cinta();
+    this.#cinta.graba(this.g);   // siempre hay a dónde regresar
   }
-  /* Cinta nueva, ya con este momento: siempre hay a dónde regresar. */
-  #estrena() { this.#cinta = new Cinta(); this.#cinta.graba(this.g); }
   #cambia(estado, aviso) { this.estado = estado; this.#reloj = 0; if (aviso) this.avisa(aviso, this); }
   #reparte() { for (const a of this.g.avisos.splice(0)) this.avisa(a, this); }
 
-  empieza() { if (this.estado !== "lista") this.#prepara(); this.#cambia("corre", "empieza"); }
+  empieza() { this.#prepara(); this.#cambia("corre", "empieza"); }
   pulsa() {
     if (this.auto) return;
     if (this.pausada) return this.pausa();
     if (this.estado === "lista" || this.estado === "fin" && this.#reloj >= ESPERA) this.empieza();
-    if (this.estado === "corre") Reglas.salta(this.g);
+    Reglas.salta(this.g);
   }
   suelta() { if (!this.auto) Reglas.suelta(this.g); }
   pausa() {
@@ -49,11 +48,7 @@ export class Partida {
     Reglas.suelta(this.g);
     this.avisa(this.pausada ? "pausa" : "reanuda", this);
   }
-  mide(ancho) {
-    this.ancho = ancho;
-    Reglas.ajusta(this.g, ancho);
-    if (this.estado === "corre") this.#estrena();
-  }
+  mide(ancho) { this.ancho = ancho; Reglas.ajusta(this.g, ancho); }
 
   paso(dt) { if (this.pausada) return; this.#reloj += dt; this[this.estado](dt); }
 

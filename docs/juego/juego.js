@@ -19,7 +19,7 @@ const esDeOtro = e => e.ctrlKey || e.metaKey || e.altKey || e.code === "Space" &
 const BOTONES = { jugar: "jugar", seguir: "salta", otra: "salta", para: "para", suena: "suena", salir: "salir" };
 
 export class Juego {
-  #antes = null;
+  #antes = 0;
   #cuadro = 0;
   #aLaVista = true;
   #dedo = null;
@@ -61,23 +61,21 @@ export class Juego {
     if (partida.auto) return;
     this.marcador.avisa(aviso, partida);
     this.sonido.avisa(aviso, partida);
-    if (aviso === "fin" && partida.nuevoRecord) guarda(RECORD, partida.record);
+    if (aviso === "fin") guarda(RECORD, partida.record);
   }
 
   /* ---------- lo que se puede pedir ---------- */
   salta() { this.sonido.despierta(); this.partida.pulsa(); }
   jugar() {
-    if (this.partida.auto) this.#nueva(false);
+    this.#nueva(false);
     this.caja.focus({ preventScroll: true });
     this.salta();
     this.partida.suelta();
-    this.#despierta();
   }
-  salir() { this.sonido.avisa("pausa", this.partida); this.#nueva(true); this.#despierta(); this.alSalir(); }
+  salir() { this.sonido.avisa("pausa", this.partida); this.#nueva(true); this.alSalir(); }
   para() { if (!this.partida.auto) this.sonido.despierta(); this.partida.pausa(); }
   otra() { if (this.partida.estado === "lista") return; this.partida.pausada = false; this.partida.empieza(); }
   suena() {
-    this.sonido.despierta();
     const prendido = this.sonido.cambia();
     guarda(SONIDO, prendido ? "si" : "no");
     this.marcador.sonido(prendido);
@@ -136,12 +134,13 @@ export class Juego {
   }
   #descansa() { if (!this.partida.auto && !this.partida.pausada) this.partida.pausa(); }
   #despierta() {
-    const corre = this.lista && this.#aLaVista && !document.hidden;
-    if (!corre) { cancelAnimationFrame(this.#cuadro); this.#cuadro = 0; this.#descansa(); return; }
-    if (!this.#cuadro) { this.#antes = null; this.#cuadro = requestAnimationFrame(this.#late); }
+    if (!this.lista) return;
+    cancelAnimationFrame(this.#cuadro);
+    if (this.#aLaVista && !document.hidden) this.#cuadro = requestAnimationFrame(this.#late);
+    else this.#descansa();
   }
   #late = ahora => {
-    const dt = this.#antes === null ? 0 : Math.min((ahora - this.#antes) / 1000, .05);
+    const dt = Math.min((ahora - this.#antes) / 1000, .05);
     this.#antes = ahora;
     this.#cuadro = requestAnimationFrame(this.#late);
     this.partida.paso(dt);

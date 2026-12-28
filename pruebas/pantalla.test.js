@@ -263,7 +263,8 @@ test("recuerda tu récord en la siguiente visita, y sin permiso de guardar se ju
   }, almacen = new Map([["perrito_runner_best", "40"]]);
   let p = await empieza({ almacen });
   assert.equal(leido(p, "[data-j=record]"), "Récord 40");
-  g(p).extra = 40 - Math.floor(g(p).x);
+  const x = Math.floor(g(p).x);
+  Object.assign(g(p), { x: x + .2, extra: 40 - x });
   p.avanzar(16);
   assert.equal(g(p).puntos, 40);
   assert.equal(leido(p, "[data-j=record]"), "Récord 40", "un empate no es récord nuevo");
