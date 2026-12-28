@@ -56,7 +56,7 @@ const redonda = L => {
     assert.equal(t.y, filas[i - 1].y + filas[i - 1].alto, "sin huecos ni encimarse");
     assert.equal(medio(t)[0], medio(filas[0])[0], "centrada");
   }
-  assert.ok(filas.at(-1).ancho < filas.at(-2).ancho, "redonda");
+  assert.ok(filas.at(-1).ancho < filas.at(-2).ancho && filas.every(t => t.alto), "redonda");
 };
 // ancho y alto de la caja, y pixeles de la pantalla por cada uno de la página
 const PANTALLAS = [[1440, 610, 2], [1000, 560, 1], [768, 700, 2], [390, 560, 3], [844, 340, 3], [320, 420, 1],

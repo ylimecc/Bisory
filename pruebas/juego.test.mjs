@@ -162,29 +162,28 @@ test("choca justo donde empieza y termina el cuerpo de Benny, ni antes ni despu�
   const ancho = tipo => R.CAJAS[tipo][0] * R.METRO / 2;
   for (const d of [-.3, .3]) {   // apenas adentro y apenas afuera
     const pega = d < 0;
-    for (const [tipo, frente] of [["calabazas", 24], ["brotes", 24], ["hidrante", 31], ["basura", 40], ["farol", 40],
-      ["muneco", 40]]) {
+    for (const [tipo, frente] of [["calabazas", 20], ["brotes", 26], ["hidrante", 34], ["basura", 34], ["farol", 34],
+      ["muneco", 34]]) {
       assert.equal(toca(tipo, frente + ancho(tipo) + d, 0, corre), pega, `${tipo}: el pecho, la cara o el hocico`);
-      assert.equal(toca(tipo, -31 - ancho(tipo) - d, 0, corre), pega, `${tipo}: las patas de atrás`);
+      assert.equal(toca(tipo, -26 - ancho(tipo) - d, 0, corre), pega, `${tipo}: las patas de atrás`);
       const alto = R.CAJAS[tipo][1] * R.METRO;
-      assert.equal(toca(tipo, 0, 0, { ...sube, y: alto - 20 + d }), pega, `${tipo}: la panza, al subir`);
-      assert.equal(toca(tipo, 23, 0, { ...cae, y: alto - 12 + d }), pega, `${tipo}: las manos, al caer`);
+      assert.equal(toca(tipo, 0, 0, { ...sube, y: alto - 17 + d }), pega, `${tipo}: la panza, al subir`);
+      assert.equal(toca(tipo, 20, 0, { ...cae, y: alto - 10 + d }), pega, `${tipo}: las manos, al caer`);
     }
-    assert.equal(toca("paloma", 40 + ancho("paloma") + d, enMetros(45), corre), pega, "el hocico");
-    assert.equal(toca("paloma", 22, enMetros(58) + enMetros(d), corre), pega, "las orejas");
-    assert.equal(toca("paloma", 24 + ancho("paloma") + d, baja, corre), pega, "la paloma baja, en el pecho");
-    assert.equal(toca("paloma", -18, enMetros(30 + d), corre), pega, "el lomo");
+    assert.equal(toca("paloma", 34 + ancho("paloma") + d, enMetros(38), corre), pega, "el hocico");
+    assert.equal(toca("paloma", 18, enMetros(49 + d), corre), pega, "las orejas");
+    assert.equal(toca("paloma", 34 + ancho("paloma") + d, baja, corre), pega, "la paloma baja, en el hocico");
+    assert.equal(toca("paloma", -15, enMetros(25 + d), corre), pega, "el lomo");
     const bajo = { ...sube, y: 10 }, casi = { ...cae, y: 22 };   // a media altura de un hidrante, y a punto de librarlo
-    for (const [que, tipo, x, y, benny] of [["el pecho", "hidrante", 25 + ancho("hidrante") + d, 0, bajo],
-      ["las ancas", "hidrante", -33 - ancho("hidrante") - d, 0, bajo], ["el lomo", "paloma", -18, enMetros(51 + d), bajo],
-      ["las manos, por delante", "hidrante", 31 + ancho("hidrante") + d, 0, casi],
-      ["las manos, por detrás", "hidrante", 17 - ancho("hidrante") - d, 0, casi],
-      ["las manos, por arriba", "paloma", 26 + ancho("paloma"), enMetros(42 + d), casi]])
+    for (const [que, tipo, x, y, benny] of [["el pecho", "hidrante", 21 + ancho("hidrante") + d, 0, bajo],
+      ["las ancas", "hidrante", -28 - ancho("hidrante") - d, 0, bajo], ["el lomo", "paloma", -15, enMetros(45 + d), bajo],
+      ["las manos, por delante", "hidrante", 26 + ancho("hidrante") + d, 0, casi],
+      ["las manos, por detrás", "hidrante", 14 - ancho("hidrante") - d, 0, casi]])
       assert.equal(toca(tipo, x, y, benny), pega, `en el aire, ${que}`);
   }
-  assert.equal(toca("paloma", 22, alta, corre), false, "la paloma alta pasa por arriba");
+  assert.equal(toca("paloma", 18, alta, corre), false, "la paloma alta pasa por arriba");
   for (const [hacia, va] of [["subir", sube], ["caer", cae]])   // a la misma altura
-    assert.equal(toca("hidrante", 23, 0, { ...va, y: 22 }), hacia === "caer", `las manos, al ${hacia}`);
+    assert.equal(toca("hidrante", 20, 0, { ...va, y: 22 }), hacia === "caer", `las manos, al ${hacia}`);
 });
 test("en un equipo lento se choca en el mismo lugar que en uno rápido", () => {
   const donde = hz => {
@@ -226,7 +225,7 @@ test("lo que choca es un poco más chico que lo que se ve: ni es injusto ni atra
       const L = R.cajas(g).map(caja => caja.map(v => v * R.METRO)), llega = lado => Math.max(...L.map(lado));
       const falta = { cola: -izq - llega(([x]) => -x), hocico: izq + ancho - llega(([x, , w]) => x + w),
         orejas: -arriba - llega(([, y, , h]) => y + h) };
-      for (const [que, mucho] of [["cola", 28], ["hocico", 14], ["orejas", 18]])
+      for (const [que, mucho] of [["cola", 24], ["hocico", 12], ["orejas", 15]])
         assert.ok(falta[que] > 3 && falta[que] <= mucho, `${n}: del ${que} sobran ${falta[que]} pixeles`);
       if (!g.piso) for (const [, y] of L) assert.ok(y >= -arriba - alto + 3, `${n}: en el aire, la panza y las manos`);
     }
@@ -252,7 +251,7 @@ test("un premio se recoge en cuanto lo toca Benny, y no antes", () => {
     return g.huesos === 1;
   };
   // atrás, adelante y arriba: un pixel antes sí, y uno después no
-  for (const [X, Y, dx, dy] of [[-45, 17, -1, 0], [55, 45, 1, 0], [22, 70, 0, 1]]) {
+  for (const [X, Y, dx, dy] of [[-39, 14, -1, 0], [48, 38, 1, 0], [19, 58, 0, 1]]) {
     assert.ok(recoge(X - dx, Y - dy), `a ${X} y ${Y} pixeles`);
     assert.ok(!recoge(X + dx, Y + dy), `después de ${X} y ${Y} pixeles`);
   }

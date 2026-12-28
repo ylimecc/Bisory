@@ -7,7 +7,7 @@ import { MUNDOS } from "./mundos.js";
 const DORADO = ["#fff6e3", "#ffc94f"], ROJO = ["#ffffff", "#ffc94f", "#ff6a55"];
 const PLUMAS = ["#8fa3d1", "#ffffff", "#55628f"];
 const FIESTA = ["#6fe3ff", "#ff7a63", "#ffffff", "#ffc94f"];
-const PATAS = { 2: 17, 5: -27 };   // en qué dibujos del galope pisa, y a cuántos pixeles del centro
+const PATAS = { 2: 14, 5: -23 };   // en qué dibujos del galope pisa, y a cuántos pixeles del centro
 const TOPE = 160;                  // partículas a la vez, para que no se trabe
 
 export class Efectos {
@@ -22,18 +22,18 @@ export class Efectos {
 
   /* Qué se mueve con cada aviso de la partida. */
   static AVISOS = {
-    salto: (e, g) => e.polvo(g, 9, -37, -60),
-    cae: (e, g) => { e.aterriza = .07; e.polvo(g, 6, 20, 70); e.polvo(g, 6, -37, -70); },
+    salto: (e, g) => e.polvo(g, 9, -31, -60),
+    cae: (e, g) => { e.aterriza = .07; e.polvo(g, 6, 17, 70); e.polvo(g, 6, -31, -70); },
     rebote: (e, g) => e.chispas(g, 14, 0, 0, PLUMAS),
-    hueso: (e, g) => e.chispas(g, 5, 25, 33, DORADO),
-    pelota: (e, g) => e.chispas(g, 26, 17, 33, FIESTA),
-    carga: (e, g) => e.chispas(g, 18, 8, 50, FIESTA),
-    empuja: (e, g) => { e.sacude = .6; e.chispas(g, 14, 42, 21, ROJO); },
-    mundo: (e, g) => e.chispas(g, 26, 0, 33, FIESTA),
-    record: (e, g) => e.chispas(g, 34, 0, 50, FIESTA),
-    golpe: (e, g) => { e.sacude = 1; e.chispas(g, 20, 38, 33, ROJO); },
+    hueso: (e, g) => e.chispas(g, 5, 21, 28, DORADO),
+    pelota: (e, g) => e.chispas(g, 26, 14, 28, FIESTA),
+    carga: (e, g) => e.chispas(g, 18, 7, 42, FIESTA),
+    empuja: (e, g) => { e.sacude = .6; e.chispas(g, 14, 35, 18, ROJO); },
+    mundo: (e, g) => e.chispas(g, 26, 0, 28, FIESTA),
+    record: (e, g) => e.chispas(g, 34, 0, 42, FIESTA),
+    golpe: (e, g) => { e.sacude = 1; e.chispas(g, 20, 32, 28, ROJO); },
     regresa: e => { e.particulas.length = 0; },
-    empieza: (e, g) => e.polvo(g, 9, -37, -60),
+    empieza: (e, g) => e.polvo(g, 9, -31, -60),
   };
   avisa(aviso, partida) { Efectos.AVISOS[aviso]?.(this, partida.g); }
 

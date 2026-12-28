@@ -36,7 +36,7 @@ test("en cualquier pantalla se ve bastante camino, y Benny cabe entero en lo má
   enCada((p, donde, { alto, densidad }) => {
     const { ancho, alto: H, base, sitio } = p.juego.pintor;
     assert.ok(ancho >= 262 && ancho <= 960, `${donde}: ${ancho} pixeles`);
-    assert.ok(ancho - sitio > 195, `${donde}: ve ${ancho - sitio} pixeles enfrente`);
+    assert.ok(ancho - sitio > 205, `${donde}: ve ${ancho - sitio} pixeles enfrente`);
     assert.ok(alto * densidad / H > .95, `${donde}: nada se ve diminuto`);
     assert.ok(H - base >= 44 && H - base <= 110, `${donde}: el camino va abajo`);
     retrato(p, { y: SALTO.impulso ** 2 / 2 / SALTO.sube, piso: false, vy: .1 });

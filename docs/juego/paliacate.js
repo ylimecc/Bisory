@@ -1,10 +1,10 @@
 /* Las dos puntas del paliacate de Benny: cuerdas que el viento empuja hacia atrás.
    Sus puntos van en pixeles, contados desde donde pisa Benny. */
-const PUNTOS = 8, LARGO = 4.6;   // de cada cuerda; y los pixeles entre uno y otro
+const PUNTOS = 8, LARGO = 3.9;   // de cada cuerda; y los pixeles entre uno y otro
 const PASO = 1 / 60;             // segundos
-const SALTO = 33;                // si el nudo se mueve más que esto de golpe, la cuerda va con él
+const SALTO = 28;                // si el nudo se mueve más que esto de golpe, la cuerda va con él
 const COLORES = [["#c23030", "#e0443a"], ["#f2503f", "#ff8d73"]], BORDE = "#5a1420";
-const grueso = f => f < .1 || f > .93 ? 3 : 4;   // f: qué tan cerca de la punta, de 0 a 1
+const grueso = f => f > .93 ? 2 : 3;   // f: qué tan cerca de la punta, de 0 a 1
 /* Pinta muchas cajas de un solo trazo. */
 function llena(c, color, cajas) {
   c.fillStyle = color;

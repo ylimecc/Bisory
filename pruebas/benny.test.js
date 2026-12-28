@@ -56,8 +56,8 @@ test("cada momento tiene su dibujo: subir, caer y parpadear dos veces seguidas",
 
 test("si choca en el aire, cae desde donde iba y termina sentado en el camino", async () => {
   const p = await empieza();
-  for (const [y, golpe, sube, corre] of [[0, 0, 0, 0], [0, .25, 20, -11], [2, 0, 74, 0], [2, .25, 76, -11], [2, .4, 38, -18],
-    [2, .5, 0, -22], [2, 3, 0, -22]]){
+  for (const [y, golpe, sube, corre] of [[0, 0, 0, 0], [0, .25, 17, -9], [2, 0, 74, 0], [2, .25, 73, -9], [2, .4, 37, -15],
+    [2, .5, 0, -19], [2, 3, 0, -19]]){
     const b = instante(p, { vivo: false, piso: !y, y }, { golpe });
     assert.deepEqual([b.sube, b.corre], [sube, corre], `a ${golpe} s, desde ${y} m`);
     assert.equal(b.nombre.startsWith("sentado"), golpe >= .5);
@@ -78,17 +78,17 @@ test("al chocar brinca hacia atrás, cae sentado y ve estrellas; al jugar otra v
   assert.ok(brinca.length > 25 && brinca.length < 35 && sentado.length > 50, `${brinca.length} y ${sentado.length}`);
   const quietos = brinca.filter(q => !q.sacude[0]);
   assert.ok(quietos.every((q, i) => !i || q.x <= quietos[i - 1].x), "siempre hacia atrás");
-  assert.ok(Math.max(...brinca.map(q => q.sube)) > 17 && sentado.every(q => q.sube === 0), "brinca y queda en el camino");
-  assert.ok(sentado.every(q => q.x === -22));
+  assert.ok(Math.max(...brinca.map(q => q.sube)) > 14 && sentado.every(q => q.sube === 0), "brinca y queda en el camino");
+  assert.ok(sentado.every(q => q.x === -19));
   assert.equal(brinca[0].estrellas.length, 0);
   for (const { estrellas, b } of sentado){
     assert.equal(estrellas.length, 4);
     for (const e of estrellas)
       assert.ok(e.x > b.x - 16 && e.x < b.x + b.ancho + 8 && Math.abs(medio(e)[1] - b.y) < 24, "en la cabeza");
     const [X, Y] = [0, 1].map(eje => estrellas.reduce((s, e) => s + medio(e)[eje], 0) / 4);
-    assert.ok(Math.abs(X - sitio + 19) <= 1 && Math.abs(Y - p.juego.pintor.piso + 77) <= 1, "repartidas a su alrededor");
+    assert.deepEqual([X - sitio, Y - p.juego.pintor.piso], [-14.5, -65.5], "repartidas a su alrededor");
     const [abarcan, separa] = [0, 1].map(eje => estrellas.map(e => medio(e)[eje])).map(L => Math.max(...L) - Math.min(...L));
-    assert.ok(abarcan >= 30 && abarcan <= 45 && separa >= 9 && separa <= 15, `en óvalo: ${abarcan} por ${separa}`);
+    assert.ok(abarcan >= 26 && abarcan <= 38 && separa >= 8 && separa <= 13, `en óvalo: ${abarcan} por ${separa}`);
   }
   assert.ok(new Set(sentado.map(q => q.estrellas[0].x)).size > 15, "dan vueltas");
   assert.equal(new Set(sentado.map(q => q.nombre)).size, 4, "mueve la cabeza");
@@ -126,7 +126,7 @@ test("con turbo deja una estela y rayas que pasan hacia atrás; sin turbo, nada 
   retrato(p, { turbo: 3 });
   const L = benny(p), antes = rayas();
   assert.equal(L.length, 4);
-  assert.deepEqual(L.map(d => L[3].x - d.x), [36, 24, 12, 0], "la estela va pareja");
+  assert.deepEqual(L.map(d => L[3].x - d.x), [30, 20, 10, 0], "la estela va pareja");
   assert.deepEqual(L.map(d => +d.alfa.toFixed(2)), [.15, .3, .45, 1], "y se va borrando");
   assert.deepEqual(L.slice(0, 3).map(d => d.imagen.lienzo.trazos.map(t => [t.color, t.alfa])),
     ["#f2503f", "#33b5d9", "#f2503f"].map(color => [[color, 1]]), "de los colores de Bisory");
@@ -155,7 +155,7 @@ test("el paliacate sale siempre de su cuello, ondea hacia atrás, y sentado no s
     for (const t of R){
       assert.ok(Math.abs(t.x + t.ancho - X) < 6 || t.x <= X && t.x + t.ancho >= X, `${que}: pegado al cuello`);
       assert.ok(t.y <= Y && t.y + t.alto >= Y - 3 && t.y + t.alto < Y + 12, `${que}: no asoma por la panza`);
-      assert.ok(t.ancho < 41 && t.turno < b.turno, `${que}: por detrás de Benny`);
+      assert.ok(t.ancho < 35 && t.turno < b.turno, `${que}: por detrás de Benny`);
     }
     formas.add(R.map(t => [t.ancho, t.alto]).join());
   };
@@ -182,15 +182,15 @@ test("el paliacate nunca se para como antena: al caer ondea en diagonal y, cuand
   solo(p, 160);
   suelta(p);
   solo(p, 640, () => salto.push(...mide()));
-  assert.ok(alto(salto) > 25 && alto(salto) < 35, `al caer sube ${alto(salto)} pixeles`);
-  assert.ok(Math.min(...salto.map(q => q[1])) > 17);
+  assert.ok(alto(salto) > 21 && alto(salto) < 30, `al caer sube ${alto(salto)} pixeles`);
+  assert.ok(Math.min(...salto.map(q => q[1])) > 14);
   pon(p, "hidrante");
   hasta(p, "regresa");
   mientrasRegresa(p, () => {
     regreso.push(...mide());
     cuadro(p);
   });
-  assert.ok(regreso.length > 60 && alto(regreso) < 25, `al regresar sube ${alto(regreso)}`);
+  assert.ok(regreso.length > 60 && alto(regreso) < 21, `al regresar sube ${alto(regreso)}`);
 });
 
 test("esperando, el paliacate ondea tranquilo; corriendo, más alto, y más mientras más corre", async () => {
@@ -198,7 +198,7 @@ test("esperando, el paliacate ondea tranquilo; corriendo, más alto, y más mien
     retrato(p, { v }, { dt: 1 / 60, estado });
     return i < 60 ? 0 : Math.max(...trazos(p).filter(t => ["#c23030", "#f2503f"].includes(t.color)).map(t => t.alto));
   })), L = [alto(9, "lista"), alto(9), alto(19)];
-  assert.ok(L[0] >= 12 && L[1] > L[0] + 4 && L[2] > L[1] + 1, L.join());
+  assert.ok(L[0] >= 11 && L[1] > L[0] + 3 && L[2] > L[1] + 1, L.join());
 });
 
 test("cada mundo le da a Benny su luz y una orilla clara de un pixel", async () => {
@@ -228,11 +228,20 @@ test("la sombra de Benny se queda en el camino, mide lo que él y se encoge cuan
     assert.ok(L.every(t => t.y >= p.juego.pintor.piso));
     return Math.max(...L.map(t => t.ancho));
   }, L = [0, .7, 1.4, 2.1, 2.8].map(sombra);
-  assert.ok(L.every((v, i) => !i || v < L[i - 1]) && L.at(-1) > 30, L.join());
-  assert.equal(sombra(4.5), 30, "si rebota en una paloma alta, tampoco desaparece");
-  retrato(p, {}, { estado: "lista" });
-  const parado = trazos(p).filter(t => t.color === "rgba(20,8,28,.3)"), { sitio } = p.juego.pintor;
-  assert.deepEqual([Math.min(...parado.map(t => t.x)), Math.max(...parado.map(t => t.x + t.ancho))],
-    [sitio - 47, sitio + 31], "de sus patas de atrás a las de adelante");
-  redonda(parado);
+  assert.ok(L.every((v, i) => !i || v < L[i - 1]) && L.at(-1) > 26, L.join());
+  assert.equal(sombra(4.5), 26, "si rebota en una paloma alta, tampoco desaparece");
+  const { sitio } = p.juego.pintor, abarca = (g, extra) => {
+    retrato(p, g, extra);
+    const L = trazos(p).filter(t => t.color === "rgba(20,8,28,.3)");
+    redonda(L);
+    return [Math.min(...L.map(t => t.x)), Math.max(...L.map(t => t.x + t.ancho))];
+  };
+  assert.deepEqual(abarca({}, { estado: "lista" }), [sitio - 40, sitio + 26], "de sus patas de atrás a las de adelante");
+  for (let i = 0; i < 4; i++){   // sentado mueve la cabeza; la sombra no
+    Object.assign(p.juego.pintor.efectos, { golpe: 2, tiempo: (i + .5) / 6 });
+    const [izquierda, derecha] = abarca({ vivo: false }, { estado: "fin" }), [b] = benny(p);
+    assert.equal(b.nombre, "sentado" + i);
+    for (const sale of [b.x - izquierda, derecha - b.x - b.ancho])
+      assert.ok(Math.abs(sale) <= 2, `${b.nombre}: la sombra sale ${sale}`);
+  }
 });

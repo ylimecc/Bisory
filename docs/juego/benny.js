@@ -6,8 +6,9 @@ import { cuadro, modulo } from "./cuentas.js";
 import { Paliacate } from "./paliacate.js";
 
 /* Al chocar brinca hacia atrás y luego se queda sentado, mareado: segundos, y pixeles de brinco y de retroceso. */
-const GOLPE = { dura: .5, brinco: 20, atras: 22 };
+const GOLPE = { dura: .5, brinco: 17, atras: 19 };
 const ESTELA = ["#33b5d9", "#f2503f"];   // con turbo deja siluetas de los colores de Bisory
+const SOMBRA = { parado: [-7, 33], sentado: [5, 21] };   // su centro y su mitad, en pixeles
 
 /* Qué dibujo toca y cuánto se corre y sube, en pixeles. */
 function choque(g, golpe, t) {
@@ -63,24 +64,25 @@ export class Benny {
     const [x, y, w, h, izq, arriba] = BENNY[this.pose.dibujo];
     c.drawImage(hoja, x - 1, y - 1, w + 2, h + 2, X + izq - 1, Y + arriba - 1, w + 2, h + 2);
   }
-  #sombra(c, X, piso) {   // se encoge cuando sube
-    const medio = Math.round(Math.max(15, 39 - this.pose.sube * .2));
+  #sombra(c, X, piso, [centro, mitad]) {   // se encoge cuando sube
+    const medio = Math.round(Math.max(13, mitad - this.pose.sube * .17));
     c.fillStyle = "rgba(20,8,28,.3)";
     for (const [quita, y, alto] of [[3, 1, 1], [0, 2, 2], [4, 4, 1]])
-      c.fillRect(X - 8 - medio + quita, piso + y, (medio - quita) * 2, alto);
+      c.fillRect(X + centro - medio + quita, piso + y, (medio - quita) * 2, alto);
   }
   /* X, piso: dónde pisa, en la pantalla. */
   pinta(c, X, piso, { mundo, turbo, alfa }) {
     const { dibujo, dx, sube } = this.pose, x = X + Math.round(dx), y = piso - Math.round(sube);
-    this.#sombra(c, x, piso);
+    const sentado = dibujo.startsWith("sentado");
+    this.#sombra(c, x, piso, sentado ? SOMBRA.sentado : SOMBRA.parado);
     if (turbo) for (let i = 3; i; i--) {
       c.globalAlpha = .6 - i * .15;
-      this.#dibuja(c, this.siluetas[i % 2], x - i * 12, y);
+      this.#dibuja(c, this.siluetas[i % 2], x - i * 10, y);
     }
     c.globalAlpha = alfa;
     const { luz } = MUNDOS[mundo];
     // sentado mira de frente: el paliacate le queda atrás
-    if (!dibujo.startsWith("sentado")) this.#paliacate.pinta(c, X, piso, luz.orilla);
+    if (!sentado) this.#paliacate.pinta(c, X, piso, luz.orilla);
     this.#dibuja(c, this.#luces[mundo] ??= ilumina(this.hoja, luz), x, y);
     c.globalAlpha = 1;
   }

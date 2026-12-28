@@ -19,10 +19,10 @@ export const PUNTOS = { hueso: 5, rebote: 15, empuja: 10 };
 
 /* Lo que choca de Benny es más chico que su dibujo, para que nunca se sienta injusto. En el aire no cuenta el hueco
    bajo la panza: solo el tronco y, al caer, las manos. */
-const CABEZA = caja(12, 36, 19, 22), HOCICO = caja(31, 39, 9, 17), CUERPO = caja(-31, 0, 55, 30),
-  TRONCO = caja(-33, 20, 58, 21), MANOS = caja(17, 12, 14, 8);
+const CABEZA = caja(10, 30, 16, 19), HOCICO = caja(26, 33, 8, 14), CUERPO = caja(-26, 0, 46, 25),
+  TRONCO = caja(-28, 17, 49, 18), MANOS = caja(14, 10, 12, 7);
 export const cajas = g => [CABEZA, HOCICO, ...(g.piso ? [CUERPO] : g.vy > 0 ? [TRONCO] : [TRONCO, MANOS])];
-const ALCANCE = caja(-38, -8, 86, 78);                        // dónde se recogen los premios
+const ALCANCE = caja(-32, -8, 73, 66);                        // dónde se recogen los premios
 // ancho y alto de lo que choca
 export const CAJAS = {
   hidrante: caja(22, 38), calabazas: caja(34, 26), farol: caja(22, 44), brotes: caja(30, 32), muneco: caja(24, 44),

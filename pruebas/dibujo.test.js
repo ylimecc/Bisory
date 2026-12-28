@@ -184,14 +184,14 @@ const flota = p => {
   const { colores } = MUNDOS[p.juego.partida.vista.mundo].aire;
   return trazos(p).filter(t => colores.includes(t.color)).map(t => [t.x, t.y]);
 };
-test("la paloma alta pasa cerca de sus orejas, con aire a la vista: se nota que ahí no se brinca", async () => {
+test("la paloma alta pasa arriba de sus orejas, con aire a la vista: se nota que ahí no se brinca", async () => {
   const p = await empieza(), { x } = g(p);
   const aire = Array.from({ length: 8 }, (_, zancada) => {
     retrato(p, { zancada, cosas: [{ tipo: "paloma", x, y: VUELO.alta, vx: 0 }] });
     const [ave] = piezas(p, "paloma"), [b] = benny(p);
     return b.y + 1 - ave.y - ave.alto;
   });
-  assert.ok(Math.min(...aire) >= 8 && Math.min(...aire) <= 12, `quedan ${aire} pixeles`);
+  assert.ok(Math.min(...aire) >= 18 && Math.min(...aire) <= 24, `quedan ${aire} pixeles`);
 });
 
 test("las hojas, la nieve y la lluvia caen y se quedan atrás al correr; con menos movimiento son pocas", async () => {
@@ -311,11 +311,11 @@ test("el polvo es del color de cada mundo y sale de las patas; las chispas, de d
     partida.g.mundo = mundo;
     for (const aviso of ["salto", "cae", "empieza"]) for (const q of suelta(aviso)){
       assert.ok(polvo.includes(q.color) && q.y <= 3, aviso);
-      assert.ok(q.dx > -45 && q.dx < 28, `${aviso}: sale a ${q.dx}`);
+      assert.ok(q.dx > -39 && q.dx < 25, `${aviso}: sale a ${q.dx}`);
     }
   }
-  for (const [aviso, n, dx, dy] of [["hueso", 5, 25, 33], ["pelota", 26, 17, 33], ["carga", 18, 8, 50], ["rebote", 14, 0, 0],
-    ["empuja", 14, 42, 21], ["mundo", 26, 0, 33], ["record", 34, 0, 50], ["golpe", 20, 38, 33]]){
+  for (const [aviso, n, dx, dy] of [["hueso", 5, 21, 28], ["pelota", 26, 14, 28], ["carga", 18, 7, 42], ["rebote", 14, 0, 0],
+    ["empuja", 14, 35, 18], ["mundo", 26, 0, 28], ["record", 34, 0, 42], ["golpe", 20, 32, 28]]){
     const L = suelta(aviso);
     assert.equal(L.length, n, aviso);
     assert.ok(L.every(q => q.dx === dx && q.y === dy), aviso);
@@ -354,22 +354,22 @@ test("el polvo sale hacia atrás y se riega poco; las chispas saltan para todos 
   const POLVO = { lejos: q => q.x - 100 * METRO, alto: q => q.y, vx: q => q.vx, vy: q => q.vy, dura: q => q.vida };
   const comun = { alto: [0, 3], vy: [12, 52], dura: [.25, .6] };
   for (const aviso of ["salto", "empieza"])
-    cerca(rango(() => efectos.avisa(aviso, partida), POLVO), { ...comun, lejos: [-44, -30], vx: [-84, -24] });
+    cerca(rango(() => efectos.avisa(aviso, partida), POLVO), { ...comun, lejos: [-38, -24], vx: [-84, -24] });
   const cae = que => rango(() => {
     efectos.avisa("cae", partida);
     efectos.particulas = efectos.particulas.filter(que);
   }, POLVO);
-  cerca(cae(q => q.x < 100 * METRO), { ...comun, lejos: [-44, -30], vx: [-98, -28] });
-  cerca(cae(q => q.x > 100 * METRO), { ...comun, lejos: [13, 27], vx: [28, 98] });
+  cerca(cae(q => q.x < 100 * METRO), { ...comun, lejos: [-38, -24], vx: [-98, -28] });
+  cerca(cae(q => q.x > 100 * METRO), { ...comun, lejos: [10, 24], vx: [28, 98] });
   const pisadas = pata => rango(() => {
     for (const zancada of [0, pata]) efectos.paso(0, { vista: { ...partida.g, vivo: true, zancada }, estado: "corre" });
   }, POLVO);
-  cerca(pisadas(2), { ...comun, lejos: [10, 24], vx: [-42, -12] });
-  cerca(pisadas(5), { ...comun, lejos: [-34, -20], vx: [-42, -12] });
+  cerca(pisadas(2), { ...comun, lejos: [7, 21], vx: [-42, -12] });
+  cerca(pisadas(5), { ...comun, lejos: [-30, -16], vx: [-42, -12] });
   const CHISPA = { vx: q => q.vx - 5 * METRO, vy: q => q.vy - 70, fuerza: q => Math.hypot(q.vx - 5 * METRO, q.vy - 70),
     dura: q => q.vida, lado: q => q.lado, x: q => q.x - 100 * METRO, y: q => q.y - METRO };
   cerca(rango(() => efectos.avisa("golpe", partida), CHISPA), { vx: [-150, 150], vy: [-150, 150], fuerza: [40, 150],
-    dura: [.4, .8], lado: [2, 4], x: [38, 38], y: [33, 33] });
+    dura: [.4, .8], lado: [2, 4], x: [32, 32], y: [28, 28] });
 });
 
 test("las chispas se pintan donde van y se encogen hasta desaparecer", async () => {
