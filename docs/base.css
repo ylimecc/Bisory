@@ -53,8 +53,8 @@ code { padding: .2em .45em; border-radius: .45em; background: #1b273a; }
 .pie {
   padding: 104px var(--lado) 56px; font-size: 15px; line-height: 1.55; display: grid; gap: 22px;
 }
-.pie nav { display: flex; flex-wrap: wrap; gap: 10px 28px; }
-.pie a { color: var(--crema); text-decoration: none; }
+.pie nav { display: flex; flex-wrap: wrap; gap: 0 28px; margin-block: -10px; }
+.pie a { padding-block: 10px; color: var(--crema); text-decoration: none; }   /* alto cómodo para el dedo */
 .pie a:hover,.pie [aria-current] { text-decoration: underline; }
 .marco { background: var(--marco); box-shadow: inset 0 0 0 2.5px var(--orilla),0 60px 100px -50px #000; }
 .vidrio {
