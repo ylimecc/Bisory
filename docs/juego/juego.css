@@ -114,8 +114,8 @@
 }
 .juego:is([data-estado=lista],[data-estado=pausa],[data-estado=fin]) :is(.j-turbo,.j-letrero) { visibility: hidden; }
 .j-tarjeta h2 { font-size: var(--titulo); line-height: .94; }
-/* el más largo, «Te ganó un hidrante», mide 7.54 veces su letra: así cabe siempre en un renglón */
-.j-final h2 { font-size: min(var(--titulo),(var(--tarjeta) - 2*var(--aire))/7.7); }
+/* el más largo, «Te ganó una calabaza», mide 8.08 veces su letra: así cabe siempre en un renglón */
+.j-final h2 { font-size: min(var(--titulo),(var(--tarjeta) - 2*var(--aire))/8.25); }
 .j-tarjeta p { margin-top: 12px; font-size: 16px; line-height: 1.45; text-wrap: pretty; }
 .j-accion {
   margin-top: 20px; height: 54px; padding: 0 30px; border: 0; border-radius: 18px;
@@ -164,7 +164,7 @@
   .j-capa { --renglon: 112px; }
   .j-tarjeta {
     --tarjeta: calc(100cqw - 28px); --aire: 22px; --y: 0px;
-    right: 14px; top: 70px; padding-block: 22px 20px; border-radius: 28px;
+    right: 14px; top: 62px; padding-block: 22px 20px; border-radius: 28px;
   }
   .j-alto { top: 116px; }   /* en pausa, los puntos quedan a la vista */
 }
@@ -195,7 +195,13 @@
     --tarjeta: calc(100cqw - 80px); --aire: 17px; --titulo: 30px;
     right: 68px; top: 12px; padding-block: 13px 14px; border-radius: 24px;
   }
-  .j-alto { --titulo: 26px; top: 74px; padding-block: 10px 12px; }
+  .j-alto { --tarjeta: calc(100cqw - 108px); --titulo: 26px; right: 96px; top: 74px; padding-block: 10px 12px; }
+  /* Benny brinca hasta la altura de los puntos: el turbo se angosta y va a un lado de ellos */
+  .j-puntos { height: 38px; padding: 0 11px; }
+  .j-puntos b { font-size: 28px; }
+  .j-turbo { flex-direction: column; align-items: stretch; gap: 4px; left: auto; right: 96px; top: 76px; }
+  .j-turbo i { width: auto; height: 5px; }
+  .j-capa { --renglon: 120px; }
   .j-accion { height: 44px; margin-top: 11px; font-size: 17px; }
   .j-tarjeta .j-total { gap: 9px; font-size: 14.5px; }
   .j-total b { font-size: 38px; }

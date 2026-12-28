@@ -107,21 +107,21 @@ test("la tecla que venías apretando no reinicia el juego al perder", () => {
   assert.ok(p.g.t < .1);
   assert.equal(p.g.replays, 1);
 });
-test("al terminar, el golpe se queda un segundo a la vista y la repetición empieza por el principio", () => {
+test("al terminar, el golpe se queda un momento a la vista y la repetición empieza por el principio", () => {
   const { p } = nueva();
   p.pulsa();
   pasa(p, 14, { juega: true });
   p.g.replays = 0;
   pasa(p, 30, { hasta: es("fin") });
   const quieta = pasa(p, 9, { hasta: p => p.vista !== p.g }), t0 = p.vista.t;
-  assert.ok(quieta > .9 && quieta < 1.1, `${quieta} s`);
+  assert.ok(quieta > 1.5 && quieta < 1.7, `${quieta} s`);
   assert.ok(p.g.t - t0 > Cinta.SEGUNDOS - .1, `empieza ${(p.g.t - t0).toFixed(2)} s antes del golpe`);
   pasa(p, 2);
   assert.ok(Math.abs(p.vista.t - t0 - 1.4) < .1, "se repite un poco más lento");
   const falta = pasa(p, 9, { hasta: p => p.vista === p.g });
   assert.ok(falta > 3 && falta < 4, `${falta} s`);
   const otra = pasa(p, 9, { hasta: p => p.vista !== p.g });
-  assert.ok(otra > .9 && otra < 1.1, "descansa entre una y otra");
+  assert.ok(otra > 1.5 && otra < 1.7, "descansa entre una y otra");
 });
 test("al terminar se repite la última jugada, del principio al golpe, una y otra vez", () => {
   const { p } = nueva();

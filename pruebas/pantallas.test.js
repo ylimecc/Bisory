@@ -31,7 +31,7 @@ test("en cualquier pantalla se ve bastante camino, y Benny cabe entero en lo má
     assert.ok(H - base >= 44 && H - base <= 110, `${donde}: el camino va abajo`);
     retrato(p, { y: SALTO.impulso ** 2 / 2 / SALTO.sube, piso: false, vy: .1 });
     const [b] = benny(p);
-    assert.ok(b.y > 0 && b.x > 0, `${donde}: sus orejas quedan en ${b.y}`);
+    assert.ok(b.y > 0 && b.x >= 4, `${donde}: sus orejas quedan en ${b.y} y su cola en ${b.x}`);
   }));
 
 test("el paisaje llena la pantalla sin huecos en los cuatro mundos, también al sacudirse", () =>

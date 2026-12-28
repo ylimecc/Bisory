@@ -58,7 +58,7 @@ export class Pintor {
     this.alto = Math.ceil(alto * densidad / k);
     this.fino = entero ? 1 : 3;   // si no es entero se pinta al triple y el navegador lo reduce, suave
     this.base = this.alto - Math.round(entre(44, this.alto * .17, 110));   // la altura del camino
-    this.sitio = Math.round(entre(72, this.ancho * .19, 106));             // dónde va Benny
+    this.sitio = Math.round(entre(78, this.ancho * .19, 106));             // dónde va Benny
     Object.assign(this.lienzo, { width: this.ancho * this.fino, height: this.alto * this.fino });
     Object.assign(this.lienzo.style, { width: this.ancho * k / densidad + "px", height: this.alto * k / densidad + "px",
       imageRendering: entero ? "pixelated" : "auto" });
@@ -168,8 +168,9 @@ export class Pintor {
   }
   #elBenny(g) {
     const c = this.ctx, t = this.efectos.tiempo, X = this.#x(g.x);
-    if (g.gracia > 0 && cuadro(t * 14, 2)) return;   // mientras nada lo tira, parpadea
-    this.#benny.pinta(c, X, this.piso, this.#mundo(g.mundo), g.turbo > 0);
+    // mientras nada lo tira se ve a media luz: late despacio, porque un destello rápido hace daño a algunas personas
+    const alfa = g.gracia <= 0 ? 1 : this.calma ? .6 : .7 + .3 * Math.cos(t * 15);
+    this.#benny.pinta(c, X, this.piso, { mundo: this.#mundo(g.mundo), turbo: g.turbo > 0, alfa });
     const { dibujo, dx } = this.#benny.pose;
     if (!dibujo.startsWith("sentado")) return;
     for (let i = 0; i < 4; i++) {   // estrellitas alrededor de la cabeza

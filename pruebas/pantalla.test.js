@@ -198,7 +198,7 @@ test("el marcador solo escribe en la página lo que cambió", async () => {
 
 test("al perder dice con qué chocaste y tus puntos, y el consejo cambia en cada partida", async () => {
   const DICE = { hidrante: ["Te ganó un hidrante", "A hydrant got you"], calabazas: ["Te ganó una calabaza", "A pumpkin got you"],
-    farol: ["Te ganó un farol", "A lantern got you"], brotes: ["Te ganó un bambú", "A bamboo shoot got you"],
+    farol: ["Te ganó un farol", "A lantern got you"], brotes: ["Te ganó un bambú", "A bamboo got you"],
     muneco: ["Te ganó un muñeco", "A snowman got you"], basura: ["Te ganó un bote", "A trash can got you"],
     paloma: ["Te ganó una paloma", "A pigeon got you"], petirrojo: ["Te ganó un petirrojo", "A robin got you"] };
   for (const navegador of ["es-MX", "en-US"]){

@@ -69,17 +69,18 @@ export class Benny {
       c.fillRect(X - 9 - medio + quita, piso + y, (medio - quita) * 2, alto);
   }
   /* X, piso: dónde pisa, en la pantalla. */
-  pinta(c, X, piso, mundo, turbo) {
+  pinta(c, X, piso, { mundo, turbo, alfa }) {
     const { dibujo, dx, sube } = this.pose, x = X + Math.round(dx), y = piso - Math.round(sube);
     this.#sombra(c, x, piso);
     if (turbo) for (let i = 3; i; i--) {
       c.globalAlpha = .6 - i * .15;
       this.#dibuja(c, this.siluetas[i % 2], x - i * 14, y);
     }
-    c.globalAlpha = 1;
+    c.globalAlpha = alfa;
     const { luz } = MUNDOS[mundo];
     // sentado mira de frente: el paliacate le queda atrás
     if (!dibujo.startsWith("sentado")) this.#paliacate.pinta(c, X, piso, luz.orilla);
     this.#dibuja(c, this.#luces[mundo] ??= ilumina(this.hoja, luz), x, y);
+    c.globalAlpha = 1;
   }
 }

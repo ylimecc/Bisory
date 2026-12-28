@@ -14,7 +14,7 @@ const GANO = {
   hidrante: dos("Te ganó un hidrante", "A hydrant got you"),
   calabazas: dos("Te ganó una calabaza", "A pumpkin got you"),
   farol: dos("Te ganó un farol", "A lantern got you"),
-  brotes: dos("Te ganó un bambú", "A bamboo shoot got you"),
+  brotes: dos("Te ganó un bambú", "A bamboo got you"),
   muneco: dos("Te ganó un muñeco", "A snowman got you"),
   basura: dos("Te ganó un bote", "A trash can got you"),
   paloma: dos("Te ganó una paloma", "A pigeon got you"),

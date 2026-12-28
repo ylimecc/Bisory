@@ -152,14 +152,20 @@ test("al chocar brinca hacia atrás, cae sentado y ve estrellas; al jugar otra v
   assert.equal(b.x + 1 - BENNY[b.nombre][4], sitio);
 });
 
-test("mientras dura la gracia, Benny parpadea, y luego se queda firme", async () => {
-  const p = await empieza(), seVe = gracia => Array.from({ length: 60 }, () => {
-    retrato(p, { gracia }, { dt: .016 });
-    return benny(p).length;
-  }).filter(Boolean).length;
-  const veces = seVe(1);
-  assert.ok(veces > 20 && veces < 40, `se ve ${veces} de 60`);
-  assert.equal(seVe(0), 60);
+test("mientras dura la gracia, Benny late a media luz, sin destellar; luego se queda firme", async () => {
+  for (const reducido of [false, true]){
+    const p = await empieza({ reducido }), alfas = gracia => Array.from({ length: 120 }, () => {
+      retrato(p, { gracia }, { dt: 1 / 60 });
+      const L = benny(p);
+      assert.equal(L.length, 1, "nunca desaparece");
+      return L[0].alfa;
+    });
+    const L = alfas(1), valles = L.filter((a, i) => i && a < L[i - 1] && a <= (L[i + 1] ?? 0)).length;
+    assert.ok(Math.min(...L) > .35 && Math.min(...L) < .7, "se nota que nada lo tira");
+    if (reducido) assert.equal(new Set(L).size, 1, "a quien pide menos movimiento, fijo");
+    else assert.ok(Math.max(...L) > .95 && valles >= 3 && valles <= 6, `late ${valles} veces en 2 segundos: menos de 3 por segundo`);
+    assert.deepEqual([...new Set(alfas(0))], [1]);
+  }
 });
 
 test("con turbo deja una estela y rayas que pasan hacia atrás; sin turbo, nada de eso", async () => {

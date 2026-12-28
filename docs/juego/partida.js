@@ -7,7 +7,7 @@ import { piloto } from "./piloto.js";
 const GOLPE = .6;            // segundos para ver el golpe
 const REGRESO = 2.2;         // qué tan rápido regresa la cinta
 const REPETICION = .7;       // la última jugada se repite un poco más lento
-const DESCANSO = 1;          // segundos entre una repetición y otra
+const DESCANSO = 1.6;        // segundos entre una repetición y otra: da tiempo de ver a Benny mareado
 const ESPERA = .5;           // al perder, cuánto se ignora la tecla que ya venías apretando
 
 export class Partida {
