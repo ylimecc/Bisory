@@ -171,7 +171,9 @@ test("«Ventana mini»: sigue al dedo y al soltarla se acomoda en la esquina má
   let reloj = 0;
   const dedo = (tipo, x, y, dt = 400) => flota.dispara(tipo,
     { pointerId: 1, clientX: x, clientY: y, timeStamp: reloj += dt }), lugar = () => flota.style.translate;
-  dedo("pointermove", 90, 90); assert.equal(lugar(), undefined, "sin tocarla no se mueve");
+  dedo("pointermove", 90, 90);
+  dedo("pointerup", 90, 90);
+  assert.equal(lugar(), undefined, "sin tocarla no se mueve");
   dedo("pointerdown", 300, 300);
   dedo("pointermove", 280, 290);
   assert.equal(lugar(), "-20px -10px");

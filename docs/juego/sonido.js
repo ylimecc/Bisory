@@ -25,18 +25,19 @@ export class Sonido {
   #seguidos = 0;
   #ultimo = 0;
 
-  constructor({ prendido = true, contexto = () => new (window.AudioContext ?? window.webkitAudioContext)() } = {}) {
-    Object.assign(this, { prendido, contexto, mundo: 0 });
-  }
+  mundo = 0;
+
+  constructor(prendido) { this.prendido = prendido; }
 
   /* Los navegadores solo dejan sonar después de un clic o una tecla: se llama desde ahí.
-     En iPhone, una llamada también lo detiene. */
+     En iPhone, una llamada también lo detiene. Si el navegador no trae sonido, se juega sin él. */
   despierta() {
+    if (!window.AudioContext) return;
     if (!this.#ac) this.#arma();
     if (this.#ac.state !== "running") this.#ac.resume().catch(() => {});
   }
   #arma() {
-    const ac = this.#ac = this.contexto(), pieza = (tipo, ajustes = {}) => {
+    const ac = this.#ac = new AudioContext(), pieza = (tipo, ajustes = {}) => {
       const n = ac[`create${tipo}`]();
       for (const [k, v] of Object.entries(ajustes)) n[k].value = v;
       return n;
@@ -105,6 +106,9 @@ export class Sonido {
     if (k % 4 === 2) this.marimba(t, voces[(k >> 2) % 3], .045, { dura: .3, a });
     if ([0, 6, 8, 14].includes(k))
       this.tono(t, hz(bajo + tono + (k === 14 ? 12 : 0)), k ? .24 : .5, .2, { onda: "triangle", ataque: .012, a });
+    this.#bateria(t, k, a);
+  }
+  #bateria(t, k, a) {
     if (k % 8 === 0) this.tono(t, [120, 46], .16, .26, { a });
     if (k % 8 === 4) this.aire(t, .09, .05, 1900, { tipo: "bandpass", a });
     if (k % 2 === 0) this.aire(t, .04, k % 4 ? .022 : .01, 7000, { tipo: "highpass", a });

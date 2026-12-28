@@ -84,7 +84,7 @@ function azar(g) {
 function elige(g, v) {
   const caben = FIGURAS.filter(f => f.desde <= g.puntos && holgura(f, v) >= .22);
   let n = azar(g) * caben.reduce((s, f) => s + f.peso, 0);
-  return caben.find(f => (n -= f.peso) < 0) ?? caben[0];
+  return caben.find(f => (n -= f.peso) < 0);
 }
 const lejosDelMarco = (g, x, ancho) => {   // si cae cerca de un marco, se recorre hasta después
   let m = g.marco;

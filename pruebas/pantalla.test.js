@@ -338,6 +338,24 @@ test("con la pelota, Benny se pone los lentes; en la puerta va el número de la 
   assert.equal(piezas(p, "jugador").length, 1);
 });
 
+test("con turbo, lo que tocas sale volando, da vueltas y se desvanece; una paloma pisada, igual", async () => {
+  for (const [tipo, y, benny] of [["cono", 0, { turbo: 5 }], ["paloma", .6, { piso: false, y: 1.9, vy: -3 }]]){
+    const p = await empieza(), o = { tipo, x: g(p).x + 1.2, y, vx: 0 }, L = [];
+    Object.assign(g(p), { cosas: [o], ...benny });
+    for (let i = 0; i < 100; i++){
+      cuadro(p);
+      const pintadas = Object.keys(HOJA).filter(n => n.startsWith(tipo)).flatMap(n => piezas(p, n));
+      if (o.roto) L.push(...pintadas.filter(d => d.alfa < 1));
+    }
+    assert.ok(L.length > 40, `${tipo}: ${L.length} cuadros`);
+    assert.ok(L[0].alfa > .9 && L.at(-1).alfa < .05);
+    assert.ok(L.every((d, i) => !i || d.alfa <= L[i - 1].alfa), "nunca vuelve a aparecer");
+    assert.ok(new Set(L.map(d => d.giro.toFixed(1))).size > 20, "da vueltas");
+    assert.equal(estado(p), "corre");
+    assert.equal(g(p).replays, 1, "no cuesta un replay");
+  }
+});
+
 test("al cruzar el marco se ven los dos mundos, y Benny pasa por en medio", async () => {
   const p = await empieza(), orden = n => p.pista.pintado.indexOf(piezas(p, n)[0]);
   g(p).cosas = [];
@@ -487,6 +505,29 @@ test("si una llamada interrumpe el sonido, vuelve al tocar la pantalla o al quit
     vuelve(p);
     assert.equal(p.contextos[0].state, "running");
   }
+});
+
+test("si el navegador no trae sonido, o no lo deja empezar, se juega igual", async () => {
+  const p = await empieza({ sinSonido: true });
+  assert.ok(cima(p) === 0 && p.tecla("Space").detenido);
+  assert.ok(cima(p) > 1, "salta");
+  p.clic("[data-j=suena]");
+  assert.equal(p.uno("[data-j=suena]").getAttribute("aria-pressed"), "false");
+  p.clic("[data-j=para]");
+  p.avanzar(50);
+  assert.equal(estado(p), "pausa");
+  p.clic("[data-j=seguir]");
+  g(p).replays = 1;
+  pon(p, "cono");
+  hasta(p, "regresa");
+  hasta(p, "corre");
+  assert.equal(p.notas.length, 0);
+
+  const q = await empieza();
+  Object.assign(q.contextos[0], { state: "suspended", resume: () => Promise.reject(new Error("no se pudo")) });
+  toca(q);
+  await q.respira();
+  assert.ok(cima(q) > 1);
 });
 
 test("cada aviso del juego tiene su sonido, y ninguno pide algo que el navegador rechace", async () => {

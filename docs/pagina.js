@@ -8,7 +8,7 @@
   const guarda = idioma => { try { localStorage.setItem(LLAVE, idioma); } catch { /* no se pudo */ } };
   const pon = idioma => { raiz.lang = idioma; titulo.textContent = titulos[idioma]; };
 
-  pon((elegido() ?? navigator.language ?? "es").startsWith("en") ? "en" : "es");
+  pon((elegido() ?? navigator.language).startsWith("en") ? "en" : "es");
   addEventListener("DOMContentLoaded", () => document.getElementById("idioma").addEventListener("click", () => {
     pon(raiz.lang === "es" ? "en" : "es");
     guarda(raiz.lang);

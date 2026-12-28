@@ -25,7 +25,7 @@ export class Pintor {
     ({ x: modulo(i * .618, 1), y: modulo(i * .414, 1), v: .5 + modulo(i * .27, 1) }));
 
   constructor(lienzo, { ruta, numero, calma }) {
-    Object.assign(this, { lienzo, ruta, numero, ctx: lienzo.getContext("2d"), efectos: new Efectos({ calma }) });
+    Object.assign(this, { lienzo, ruta, numero, ctx: lienzo.getContext("2d"), efectos: new Efectos(calma) });
   }
 
   /* ---------- imágenes ---------- */

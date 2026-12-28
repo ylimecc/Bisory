@@ -19,7 +19,7 @@ export class Partida {
   #cinta = new Cinta();
   #regreso = null;
 
-  constructor({ ancho, record = 0, auto = false, semilla = () => Math.random() * 2 ** 31 | 0, avisa = () => {} }) {
+  constructor({ ancho, record = 0, auto = false, semilla = () => Math.random() * 2 ** 31 | 0, avisa }) {
     Object.assign(this, { ancho, record, auto, semilla, avisa });
     this.#prepara();
   }

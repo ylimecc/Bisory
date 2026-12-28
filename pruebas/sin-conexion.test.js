@@ -6,6 +6,7 @@ const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { pathToFileURL } = require("node:url");
 const { DOCS, leer, abrir } = require("./navegador.js");
 
 const SITIO = "https://ylimecc.github.io/Bisory/";
@@ -29,7 +30,7 @@ function instala({ cajones = new Map(), red = async () => "de la red" } = {}){
   const pedido = class { constructor(url, o){ Object.assign(this, { url, ...o }); } };
   vm.runInNewContext(leer("sw.js"), { self, caches, fetch: red, Request: pedido, Response: class { constructor(html, o){
     Object.assign(this, { html, tipo: o.headers["Content-Type"] });
-  } }, URL, Set, Promise });
+  } }, URL, Set, Promise }, { filename: pathToFileURL(path.join(DOCS, "sw.js")).href });
   const manda = async tipo => { let espera; oyentes[tipo]({ waitUntil: p => { espera = p; } }); await espera; };
   const pide = async (url, { mode = "no-cors", method = "GET" } = {}) => {
     let r = "sin tocar";
@@ -130,6 +131,17 @@ test("con conexión todo llega de la red, y no se mete con lo que no es suyo", a
   assert.equal(await s.pide("base.css"), "de la red");
   assert.equal(await s.pide("base.css", { method: "POST" }), "sin tocar");
   assert.equal(await s.pide("https://otro.sitio/base.css"), "sin tocar");
+});
+
+test("si el navegador no deja guardar la copia, la página funciona igual", async () => {
+  for (const sinCopia of ["no existe", "está prohibido"]){
+    const p = await abrir("404.html", { sinCopia });
+    await p.respira();
+    p.avanzar(50);
+    p.clic("[data-j=jugar]");
+    p.avanzar(100);
+    assert.equal(p.id("juego").dataset.estado, "corre", sinCopia);
+  }
 });
 
 test("al actualizarse borra solo las copias viejas de Benny: el origen lo comparten otras páginas", async () => {

@@ -152,7 +152,7 @@ const peso = sel => [...sel.matchAll(PARTES)].reduce((s, [, funcion, dentro, pse
   s + (funcion ? Math.max(...lista(dentro).map(peso)) : nombre?.[0] === "#" ? 100 : pseudo?.startsWith("::") ? 1
     : pseudo || nombre || atr ? 10 : 1), 0);
 
-/* ---------- el lienzo: apunta qué se dibuja y en qué punto de la pantalla, y revienta con un número imposible ---------- */
+/* ---------- el lienzo: apunta qué se dibuja, dónde, qué tan girado y qué tan transparente, y revienta con un número imposible ---------- */
 function lienzo(){
   const finitos = (que, args) => {
     for (const a of args.flat()) if (typeof a === "number") assert.ok(Number.isFinite(a), `${que} con ${a}`);
@@ -171,7 +171,7 @@ function lienzo(){
     } };
   };
   const propio = {
-    pintado, textos, createLinearGradient: degradado, createRadialGradient: (...a) => {
+    pintado, textos, globalAlpha: 1, createLinearGradient: degradado, createRadialGradient: (...a) => {
       assert.ok(a[2] >= 0 && a[5] >= 0, "radio negativo"); return degradado(...a);
     },
     drawImage(imagen, ...a){   // x, y, ancho y alto en la pantalla; de: el pedazo de la imagen
@@ -180,10 +180,12 @@ function lienzo(){
       const de = a.length === 8 ? a.splice(0, 4) : null, [x, y, w = imagen.width, h = imagen.height] = a,
         [A, B, C, D, X, Y] = m;
       pintado.push({ imagen, de, x: A * x + C * y + X, y: B * x + D * y + Y, ancho: Math.hypot(A, B) * w,
-        alto: Math.hypot(C, D) * h });
+        alto: Math.hypot(C, D) * h, giro: Math.atan2(B, A), alfa: propio.globalAlpha });
     },
     fillText(t, ...a){ finitos("fillText", a); textos.push(t); }, get abiertos(){ return guardados.length; },
-    save(){ guardados.push(m); }, restore(){ m = guardados.pop() ?? assert.fail("restore de más"); },
+    save(){ guardados.push([m, propio.globalAlpha]); }, restore(){
+      [m, propio.globalAlpha] = guardados.pop() ?? assert.fail("restore de más");
+    },
     setTransform(...a){
       finitos("setTransform", a); m = a;
     }, translate(x, y){
@@ -238,7 +240,7 @@ let visitas = 0;
 // almacen es el localStorage de la visita; null = el navegador lo bloquea. cambiar edita el HTML antes de abrirlo. red contesta lo que la página pida con fetch. ruta es la dirección con la que se llegó
 async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducido = false, conexion = true, red = async () => {
   throw new TypeError("sin red");
-}, semilla = 1, ancho = 1000, alto = 560, sinImagen = /^$/, ruta = "/Bisory/" + pagina, cambiar = h => h } = {}){
+}, semilla = 1, ancho = 1000, alto = 560, sinImagen = /^$/, sinSonido = false, sinCopia = "", ruta = "/Bisory/" + pagina, cambiar = h => h } = {}){
   const raiz = new Nodo("documento"); raiz.innerHTML = cambiar(leer(pagina));
   const etiqueta = t => raiz.todos.find(n => n.tag === t), id = i => raiz.todos.find(n => n.id === i) ?? null;
   const notas = [], contextos = [], pedidos = [], servicios = [], abiertas = [], relojes = new Map(),
@@ -265,7 +267,10 @@ async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducid
         return etiqueta("title").textContent;
       },
     },
-    navigator: { language: navegador, onLine: conexion, serviceWorker: { register: async f => { servicios.push(f); } } },
+    navigator: { language: navegador, onLine: conexion, serviceWorker: sinCopia === "no existe" ? undefined : { register: async f => {
+      servicios.push(f);
+      if (sinCopia) throw new Error(sinCopia);
+    } } },
     location: { hostname: "ylimecc.github.io", pathname: ruta, href: "https://ylimecc.github.io" + ruta },
     matchMedia: q => ({ matches: q.includes("reduced-motion") && reducido,
     addEventListener: (_, f) => raiz.addEventListener(q, f) }),
@@ -292,7 +297,7 @@ async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducid
     ResizeObserver: class ResizeObserver extends Observador {
     }, IntersectionObserver: class IntersectionObserver extends Observador {
     },
-    AudioContext: sonido(() => ahora, notas, contextos),
+    AudioContext: sinSonido ? undefined : sonido(() => ahora, notas, contextos),
     fetch: async (url, opciones) => { pedidos.push({ url: String(url), ...opciones }); return red(); },
   };
   g.window = g;

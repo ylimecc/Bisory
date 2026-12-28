@@ -14,6 +14,8 @@ const guarda = (llave, valor) => {
 const TECLAS = {
   Space: "salta", ArrowUp: "salta", KeyW: "salta", KeyP: "para", Escape: "para", KeyM: "suena", KeyR: "otra",
 };
+// con Ctrl, Cmd o Alt, la tecla es del navegador; espacio sobre un botón lo aprieta
+const esDeOtro = e => e.ctrlKey || e.metaKey || e.altKey || e.code === "Space" && e.target.closest("button,a,input");
 const BOTONES = { jugar: "jugar", seguir: "salta", otra: "salta", para: "para", suena: "suena", salir: "salir" };
 
 export class Juego {
@@ -34,10 +36,13 @@ export class Juego {
     caja.prepend(lienzo);
     this.pintor = new Pintor(lienzo, { ruta, numero, calma });
     this.marcador = new Marcador(caja);
-    this.sonido = new Sonido({ prendido: lee(SONIDO) !== "no" });
+    this.sonido = new Sonido(lee(SONIDO) !== "no");
     this.marcador.sonido(this.sonido.prendido);
     this.#nueva(auto);
-    this.#controles(teclado);
+    this.#botones();
+    this.#teclas(teclado);
+    this.#dedos();
+    this.#alrededor();
   }
   #nueva(auto) {
     this.partida = new Partida({
@@ -79,7 +84,7 @@ export class Juego {
   }
 
   /* ---------- teclas, dedos y botones ---------- */
-  #controles(teclado) {
+  #botones() {
     const { partes } = this.marcador;
     for (const [clave, pide] of Object.entries(BOTONES)) partes[clave].addEventListener("click", e => {
       /* El foco vuelve al juego, para que espacio salte. Solo se queda en un botón que sigue a la vista
@@ -87,8 +92,17 @@ export class Juego {
       if (e.detail || pide === "salta") this.caja.focus({ preventScroll: true });
       this[pide]();
     });
-    teclado.addEventListener("keydown", e => this.#tecla(e));
+  }
+  #teclas(teclado) {
+    teclado.addEventListener("keydown", e => {
+      const pide = TECLAS[e.code];
+      if (!pide || this.partida.auto || esDeOtro(e)) return;
+      e.preventDefault();
+      if (!e.repeat) this[pide]();
+    });
     teclado.addEventListener("keyup", e => { if (TECLAS[e.code] === "salta") this.partida.suelta(); });
+  }
+  #dedos() {
     this.caja.addEventListener("pointerdown", e => {
       if (this.partida.auto || e.button || e.target.closest("button,a")) return;
       this.#dedo = e.pointerId;
@@ -96,17 +110,13 @@ export class Juego {
     });
     for (const tipo of ["pointerup", "pointercancel"])
       addEventListener(tipo, e => { if (e.pointerId === this.#dedo) this.partida.suelta(); });
+  }
+  /* Si nadie lo está viendo, descansa; si su caja cambia de tamaño, se acomoda. */
+  #alrededor() {
     document.addEventListener("visibilitychange", () => this.#despierta());
     addEventListener("blur", () => this.#descansa());
     new ResizeObserver(() => this.mide()).observe(this.caja);
     new IntersectionObserver(([e]) => { this.#aLaVista = e.isIntersecting; this.#despierta(); }).observe(this.caja);
-  }
-  #tecla(e) {
-    const pide = TECLAS[e.code];
-    const deUnBoton = e.code === "Space" && e.target.closest?.("button,a,input");
-    if (!pide || this.partida.auto || e.ctrlKey || e.metaKey || e.altKey || deUnBoton) return;
-    e.preventDefault();
-    if (!e.repeat) this[pide]();
   }
 
   /* ---------- el reloj ---------- */

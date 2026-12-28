@@ -30,7 +30,7 @@ export class Efectos {
   ladea = new Resorte(150, 14);
   trompa = 0;
 
-  constructor({ calma = false } = {}) { this.calma = calma; }
+  constructor(calma) { this.calma = calma; }
 
   /* Qué se mueve con cada aviso de la partida. */
   static AVISOS = {
