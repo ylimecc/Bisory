@@ -19,12 +19,15 @@ const enChico = (p, { recorte, ...d }) => {   // de pixeles del lienzo a pixeles
     recorte: recorte && enChico(p, recorte) };
 };
 /* Las piezas de este cuadro, con el nombre de su hoja y el suyo; `cuales` empieza como se llaman las que importan. */
-const piezas = (p, cuales = "") => p.pista.pintado.map(d => {
-  if (d.imagen === p.uno("#juego canvas")) return { ...enChico(p, d), hoja: "video", nombre: "video" };
-  const hoja = origen(d.imagen).match(/(\w+)\.webp$/)[1], [x, y, w, h] = d.de, X = x + w / 2, Y = y + h / 2;
-  const [nombre] = Object.entries(HOJAS[hoja]).find(([, [a, b, c, e]]) => X >= a && X < a + c && Y >= b && Y < b + e);
-  return { ...enChico(p, d), hoja, nombre };
-}).filter(d => d.nombre.startsWith(cuales));
+const piezas = (p, cuales = "") => {
+  const pantalla = p.uno("#juego canvas");
+  return p.pista.pintado.map(d => {
+    if (d.imagen === pantalla) return { ...enChico(p, d), hoja: "video", nombre: "video" };
+    const hoja = origen(d.imagen).match(/(\w+)\.webp$/)[1], [x, y, w, h] = d.de, X = x + w / 2, Y = y + h / 2;
+    const [nombre] = Object.entries(HOJAS[hoja]).find(([, [a, b, c, e]]) => X >= a && X < a + c && Y >= b && Y < b + e);
+    return { ...enChico(p, d), hoja, nombre };
+  }).filter(d => d.nombre.startsWith(cuales));
+};
 const trazos = p => p.pista.trazos.map(t => enChico(p, t));
 const benny = p => piezas(p).filter(d => d.hoja === "benny");
 const cuadro = (p, ms = 16) => {

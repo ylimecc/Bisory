@@ -57,8 +57,16 @@ class Nodo {
   remove(){ this.padre.hijos.splice(this.padre.hijos.indexOf(this), 1); }
   get parentElement(){ return this.padre; }
   get children(){ return this.hijos.filter(h => h.tag); }
-  get todos(){ return this.children.flatMap(h => [h, ...h.todos]); }
-  get ancestros(){ return this.padre ? [this.padre, ...this.padre.ancestros] : []; }
+  get todos(){
+    const L = [], junta = n => { for (const h of n.hijos) if (h.tag){ L.push(h); junta(h); } };
+    junta(this);
+    return L;
+  }
+  get ancestros(){
+    const L = [];
+    for (let n = this.padre; n; n = n.padre) L.push(n);
+    return L;
+  }
   get textContent(){ return this.hijos.map(h => h.tag ? h.textContent : decodificar(h)).join(""); }
   set textContent(t){ this.hijos = [String(t)]; }
   get innerHTML(){ return this.hijos.map(h => h.tag ? h.outerHTML : h).join(""); }
@@ -138,7 +146,15 @@ Object.defineProperty(Nodo.prototype, "checked", {
 class Estilo { setProperty(n, v){ this[n] = v; } }
 
 /* ---------- la hoja de estilo como lista de reglas ---------- */
-const lista = sel => sel.split(/,(?![^(]*\))/).map(s => s.trim());
+// los selectores se repiten miles de veces: cada uno se lee una sola
+const unaVez = lee => {
+  const leidos = new Map();
+  return sel => {
+    if (!leidos.has(sel)) leidos.set(sel, lee(sel));
+    return leidos.get(sel);
+  };
+};
+const lista = unaVez(sel => sel.split(/,(?![^(]*\))/).map(s => s.trim()));
 function leerCss(css, medio = ""){
   const reglas = css.replace(/\/\*[^]*?\*\//g, "").matchAll(/([^{}]+)\{((?:[^{}]|\{[^{}]*\})*)\}/g);
   return [...reglas].flatMap(([, crudo, cuerpo]) => {
@@ -155,23 +171,28 @@ const PARTES = new RegExp([
   '\\[([\\w-]+)(?:="?([^\\]"]*)"?)?\\]',      // [atributo], [atributo=valor]
   "([\\w-]+)",                                // etiqueta
 ].join("|"), "g");
-/* ¿Este nodo es lo que pide el selector? Descendientes, hijos (>) y hermanos (+ y ~). */
-function coincide(n, selector){
+/* Lo que pide el último paso de un selector, qué lo une al anterior y los pasos de antes. */
+const pide = unaVez(selector => {
   const pasos = selector.match(/(?:[^\s>+~()]|\((?:[^()]|\([^()]*\))*\))+|[>+~]/g), ultimo = pasos.pop(),
     une = /^[>+~]$/.test(pasos.at(-1) ?? "") ? pasos.pop() : " ";
-  const es = [...ultimo.matchAll(PARTES)].every(([, funcion, dentro, pseudo, nombre, atr, valor, tag]) => {
+  return { partes: [...ultimo.matchAll(PARTES)], une, antes: pasos.join(" ") };
+});
+/* ¿Este nodo es lo que pide el selector? Descendientes, hijos (>) y hermanos (+ y ~). */
+function coincide(n, selector){
+  const { partes, une, antes } = pide(selector);
+  const es = partes.every(([, funcion, dentro, pseudo, nombre, atr, valor, tag]) => {
     if (funcion)
       return funcion === "has" ? n.todos.some(h => lista(dentro).some(s => coincide(h, s)))
         : (funcion === "is") === lista(dentro).some(s => coincide(n, s));
     if (pseudo) return pseudo === ":root" && n.tag === "html";
-    if (nombre) return nombre[0] === "#" ? n.id === nombre.slice(1) : n.classList.contains(nombre.slice(1));
+    if (nombre) return nombre[0] === "#" ? n.id === nombre.slice(1) : ` ${n.className} `.includes(` ${nombre.slice(1)} `);
     return atr ? atr in n.atributos && (valor === undefined || n.atributos[atr] === valor) : n.tag === tag;
   });
-  if (!es || !pasos.length) return es;
+  if (!es || !antes) return es;
   const hermanos = n.padre?.children ?? [], i = hermanos.indexOf(n),
     arriba = n.ancestros.filter(a => a.tag !== "documento");
   return { " ": arriba, ">": arriba.slice(0, 1), "+": hermanos.slice(Math.max(0, i - 1), i),
-    "~": hermanos.slice(0, i) }[une].some(a => coincide(a, pasos.join(" ")));
+    "~": hermanos.slice(0, i) }[une].some(a => coincide(a, antes));
 }
 const peso = sel => [...sel.matchAll(PARTES)].reduce((s, [, funcion, dentro, pseudo, nombre, atr]) =>
   s + (funcion ? Math.max(...lista(dentro).map(peso)) : nombre?.[0] === "#" ? 100 : pseudo?.startsWith("::") ? 1
@@ -183,7 +204,9 @@ const peso = sel => [...sel.matchAll(PARTES)].reduce((s, [, funcion, dentro, pse
    turno: en qué orden se dibujó. recorte: la caja fuera de la cual no se ve. */
 function lienzo(){
   const finitos = (que, args) => {
-    for (const a of args.flat()) if (typeof a === "number") assert.ok(Number.isFinite(a), `${que} con ${a}`);
+    for (const a of args)
+      if (Array.isArray(a)) finitos(que, a);
+      else if (typeof a === "number" && !Number.isFinite(a)) assert.fail(`${que} con ${a}`);
   };
   const pintado = [], trazos = [], textos = [], guardados = [];
   let m = [1, 0, 0, 1, 0, 0],   // cómo está puesto el lienzo (a, b, c, d, x, y)
