@@ -170,17 +170,27 @@ const peso = sel => [...sel.matchAll(PARTES)].reduce((s, [, funcion, dentro, pse
     : pseudo || nombre || atr ? 10 : 1), 0);
 
 /* ---------- el lienzo ---------- */
-/* Apunta qué se dibuja, dónde, qué tan girado y qué tan transparente, y revienta con un número imposible. */
+/* Apunta todo lo que se dibuja y revienta con un número imposible. Las medidas van en pixeles de la pantalla.
+   pintado: imágenes. trazos: figuras rellenas, con la caja que las encierra. textos: letreros.
+   turno: en qué orden se dibujó. recorte: la caja fuera de la cual no se ve. */
 function lienzo(){
   const finitos = (que, args) => {
     for (const a of args.flat()) if (typeof a === "number") assert.ok(Number.isFinite(a), `${que} con ${a}`);
   };
-  const pintado = [], textos = [], guardados = [];
-  let m = [1, 0, 0, 1, 0, 0];   // m: cómo está puesto el lienzo (a, b, c, d, x, y)
+  const pintado = [], trazos = [], textos = [], guardados = [];
+  let m = [1, 0, 0, 1, 0, 0],   // cómo está puesto el lienzo (a, b, c, d, x, y)
+    recorte = null, puntos = [], turno = 0;
   const por = ([a, b, c, d, x, y]) => {
     const [A, B, C, D, X, Y] = m;
     m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * x + C * y + X, B * x + D * y + Y];
   };
+  const lleva = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]],
+    esquinas = (x, y, w, h) => [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(q => lleva(...q));
+  const caja = L => {
+    const [[x, x1], [y, y1]] = [0, 1].map(eje => L.map(q => q[eje])).map(v => [Math.min(...v), Math.max(...v)]);
+    return { x, y, ancho: x1 - x, alto: y1 - y };
+  };
+  const apunta = (lista, datos) => { lista.push({ ...datos, alfa: propio.globalAlpha, recorte, turno: turno++ }); };
   const degradado = (...args) => {
     finitos("degradado", args);
     return { addColorStop(donde, color){
@@ -189,30 +199,54 @@ function lienzo(){
     } };
   };
   const propio = {
-    pintado, textos, rellenos: 0, globalAlpha: 1,
+    pintado, trazos, textos, globalAlpha: 1, fillStyle: "#000000",
     createLinearGradient: degradado,
     createRadialGradient(...a){
       assert.ok(a[2] >= 0 && a[5] >= 0, "radio negativo");
       return degradado(...a);
     },
-    drawImage(imagen, ...a){   // x, y, ancho y alto en la pantalla; de: el pedazo de la imagen
+    drawImage(imagen, ...a){   // de: el pedazo de la imagen
       finitos("drawImage", a);
       assert.ok(imagen.width > 0 && imagen.height > 0, "imagen vacía");
       const de = a.length === 8 ? a.splice(0, 4) : null, [x, y, w = imagen.width, h = imagen.height] = a,
-        [A, B, C, D, X, Y] = m;
-      pintado.push({ imagen, de, x: A * x + C * y + X, y: B * x + D * y + Y, ancho: Math.hypot(A, B) * w,
-        alto: Math.hypot(C, D) * h, giro: Math.atan2(B, A), alfa: propio.globalAlpha });
+        [X, Y] = lleva(x, y), [A, B, C, D] = m;
+      apunta(pintado, { imagen, de, x: X, y: Y, ancho: Math.hypot(A, B) * w, alto: Math.hypot(C, D) * h,
+        giro: Math.atan2(B, A) });
     },
-    fillRect(...a){ finitos("fillRect", a); propio.rellenos++; },
-    fill(){ propio.rellenos++; },
-    fillText(t, ...a){ finitos("fillText", a); textos.push(t); },
+    beginPath(){ puntos = []; },
+    fill(){ apunta(trazos, { color: propio.fillStyle, ...caja(puntos) }); },
+    fillRect(...a){
+      finitos("fillRect", a);
+      apunta(trazos, { color: propio.fillStyle, ...caja(esquinas(...a)) });
+    },
+    fillText(t, x, y){
+      finitos("fillText", [x, y]);
+      const [X, Y] = lleva(x, y);
+      apunta(textos, { t, x: X, y: Y });
+    },
+    clip(){ recorte = caja(puntos); },
     get abiertos(){ return guardados.length; },
-    save(){ guardados.push([m, propio.globalAlpha]); },
-    restore(){ [m, propio.globalAlpha] = guardados.pop() ?? assert.fail("restore de más"); },
+    save(){ guardados.push([m, recorte, propio.globalAlpha, propio.fillStyle]); },
+    restore(){
+      [m, recorte, propio.globalAlpha, propio.fillStyle] = guardados.pop() ?? assert.fail("restore de más");
+    },
     setTransform(...a){ finitos("setTransform", a); m = a; },
     translate(x, y){ finitos("translate", [x, y]); por([1, 0, 0, 1, x, y]); },
     scale(x, y){ finitos("scale", [x, y]); por([x, 0, 0, y, 0, 0]); },
     rotate(r){ finitos("rotate", [r]); por([Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]); },
+  };
+  // qué puntos agrega cada orden al trazo
+  const orillas = {
+    moveTo: (x, y) => [lleva(x, y)],
+    lineTo: (x, y) => [lleva(x, y)],
+    rect: esquinas,
+    roundRect: esquinas,
+    arc: (x, y, r) => esquinas(x - r, y - r, r * 2, r * 2),
+    ellipse: (x, y, rx, ry) => esquinas(x - rx, y - ry, rx * 2, ry * 2),
+  };
+  for (const [orden, f] of Object.entries(orillas)) propio[orden] = (...a) => {
+    finitos(orden, a);
+    puntos.push(...f(...a));
   };
   return new Proxy(propio, {
     get: (o, k) => k in o ? o[k] : (...a) => finitos(String(k), a),

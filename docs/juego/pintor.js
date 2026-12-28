@@ -329,7 +329,7 @@ export class Pintor {
   #llanta(dx, g) {   // al correr mucho los rayos se barren: se pintan varios cuadros, uno encima de otro
     const vuelta = g.x / (RUEDA * ESCALA) / (Math.PI * 2 / 5) * 6, barre = g.v * (g.x > 0) > 7 ? 3 : 1;
     for (let i = 0; i < barre; i++)
-      this.#pieza("rueda" + Math.floor(modulo(-vuelta - i * 2, 6)), dx, RUEDA, { alfa: 1 / (i + 1) });
+      this.#pieza("rueda" + Math.floor(modulo(vuelta - i * 2, 6)), dx, RUEDA, { alfa: 1 / (i + 1) });
   }
   #rotulo(dy) {
     const c = this.ctx;

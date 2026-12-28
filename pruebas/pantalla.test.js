@@ -306,7 +306,7 @@ const { CAPAS, HOJA } = require("../docs/juego/hojas.js"),
 /* De qué imagen de docs/ salió un dibujo, aunque pase por varios lienzos. */
 const origen = imagen => imagen.src ?? origen(imagen.lienzo.pintado[0].imagen);
 const cuadro = (p, ms = 16) => {
-  p.pista.pintado.length = p.pista.textos.length = 0;
+  p.pista.pintado.length = p.pista.trazos.length = p.pista.textos.length = 0;
   p.avanzar(ms);
   return p.pista.pintado;
 };
@@ -370,7 +370,9 @@ test("con la pelota, Benny se pone los lentes; en la puerta va el número de la 
   cuadro(p);
   assert.equal(piezas(p, "benny").length, 1);
   assert.equal(piezas(p, "jugador").length, 0);
-  assert.deepEqual(p.pista.textos, ["404"]);
+  const [{ t, x, y }] = p.pista.textos, [coche] = piezas(p, "coche");
+  assert.equal(t, "404");
+  assert.ok(x > coche.x && x < coche.x + coche.ancho && y > coche.y && y < coche.y + coche.alto, "en la puerta");
   g(p).cosas = [];
   g(p).turbo = 2;
   cuadro(p);
@@ -414,15 +416,198 @@ test("al cruzar el marco se ven los dos mundos, y Benny pasa por en medio", asyn
 });
 
 test("en la ciudad es de noche: salen las estrellas y se prenden los faros y los rieles", async () => {
-  const p = await empieza(), rellenos = mundo => {
+  const p = await empieza(), H = 1120, pinta = mundo => {
     Object.assign(g(p), { mundo, marco: g(p).x + TRAMO / 2, cosas: [], premios: [] });
-    p.juego.pintor.efectos.particulas.length = p.pista.rellenos = 0;
-    p.avanzar(16);
-    return p.pista.rellenos;
+    p.juego.pintor.efectos.particulas.length = 0;
+    cuadro(p);
+    return p.pista.trazos.map(t => ({ ...t }));
   };
-  const [parque, playa, nieve, ciudad] = [0, 1, 2, 3].map(rellenos);
-  assert.ok(parque === playa && playa === nieve, [parque, playa, nieve].join());
-  assert.ok(ciudad > parque + 70, `${ciudad} y ${parque}`);
+  const [parque, playa, nieve, ciudad] = [0, 1, 2, 3].map(pinta), [coche] = piezas(p, "coche"),
+    { base, k } = p.juego.pintor;
+  assert.ok(parque.length === playa.length && playa.length === nieve.length);
+  const estrellas = ciudad.filter(t => t.color === "#dbe9ff");
+  assert.ok(estrellas.length >= 60 && estrellas.every(t => t.y > -5 && t.y < base && t.ancho < .06 * k), "en el cielo");
+  assert.ok(new Set(estrellas.map(t => t.alfa.toFixed(2))).size > 10, "titilan");
+  const de = lista => lista.map(t => t.color === "#dbe9ff" ? "" : JSON.stringify([t.x, t.y, t.ancho, t.alto]
+    .map(Math.round))), deDia = new Set(de(parque));
+  const faros = ciudad.filter(t => t.x > coche.x + coche.ancho * .7 && t.ancho > 3 * k && t.y > base - 2 * k);
+  assert.equal(faros.length, 1);
+  assert.ok(faros[0].x < coche.x + coche.ancho + 2, "salen de la trompa y alumbran hacia adelante");
+  const rieles = ciudad.filter((t, i) => !deDia.has(de(ciudad)[i]) && t.ancho >= 2000 && t.alto < 2 * k);
+  assert.equal(rieles.length, 2);
+  assert.ok(rieles.every(t => t.y > base - 2 * k && t.y + t.alto < H + k), "a la altura del camino");
+});
+
+test("cada mundo se corta justo en el marco, y el marco no aparece ni desaparece de golpe", async () => {
+  for (const [ancho, alto] of PANTALLAS){
+    const p = await empieza({ ancho, alto }), W = ancho * 2, x = d => d.x, vistos = [];
+    Object.assign(g(p), { cosas: [], premios: [], siembra: Infinity, marco: g(p).x + 22 });
+    for (let i = 0; i < 400 && vistos.at(-1) !== null; i++){
+      cuadro(p);
+      const marco = piezas(p, "marco0")[0] ?? null;
+      if (!marco){
+        if (vistos.length) vistos.push(null);
+        continue;
+      }
+      vistos.push(marco);
+      const { k, camara } = p.juego.pintor, corte = (g(p).marco - (g(p).mundo ? TRAMO : 0) - camara) * k;
+      for (const { nombre, recorte } of capas(p)){
+        const orilla = nombre.startsWith("parque") ? recorte.x + recorte.ancho : recorte.x;
+        assert.ok(Math.abs(orilla - Math.min(W, Math.max(0, corte))) <= 1, `${nombre}: ${orilla} y ${corte}`);
+      }
+    }
+    assert.equal(vistos.pop(), null, "ya pasó");
+    assert.ok(vistos.length > 60);
+    assert.ok(vistos[0].x >= W && x(vistos.at(-1)) + vistos.at(-1).ancho <= 0, `en ${ancho}×${alto}`);
+  }
+});
+
+test("el sol y las nubes van en el cielo, sin salirse, en cualquier pantalla", async () => {
+  for (const [ancho, alto] of PANTALLAS){
+    const p = await empieza({ ancho, alto });
+    for (let mundo = 0; mundo < 4; mundo++){
+      Object.assign(g(p), { mundo, marco: g(p).x + TRAMO / 2, cosas: [], premios: [] });
+      cuadro(p);
+      const { k, base } = p.juego.pintor, redondos = p.pista.trazos.filter(t =>
+        Math.abs(t.ancho - t.alto) < 1e-6 && t.ancho > .7 * k && t.ancho < 2 * k && typeof t.color === "string");
+      assert.equal(redondos.length, 1, "un solo sol, o luna");
+      const [sol] = redondos;
+      assert.ok(sol.x > 0 && sol.x + sol.ancho < ancho * 2 && sol.y > 0 && sol.y + sol.alto < base - k);
+      const nubes = p.pista.pintado.filter(d => !d.de && origen(d.imagen).includes("hoja"));
+      assert.equal(nubes.length, 4);
+      assert.ok(nubes.every(n => n.y > 0 && n.y + n.alto < base), "ninguna baja al camino");
+    }
+  }
+});
+
+test("las hojas, la nieve y las sombras quedan por detrás de lo que se esquiva", async () => {
+  const p = await empieza(), H = { cono: .62, coche: 1.5 };
+  for (let mundo = 0; mundo < 4; mundo++){
+    Object.assign(g(p), { mundo, marco: g(p).x + TRAMO / 2, premios: [], turbo: 0 });
+    p.juego.pintor.efectos.particulas.length = 0;
+    pon(p, "cono");
+    cuadro(p);
+    const { k, base } = p.juego.pintor, [cono] = piezas(p, "cono"), [coche] = piezas(p, "coche");
+    const antes = p.pista.trazos.filter(t => t.turno < cono.turno);
+    assert.ok(antes.filter(t => t.ancho < .3 * k && t.alto < .3 * k).length >= 34, "lo que vuela");
+    for (const [cosa, nombre] of [[cono, "cono"], [coche, "coche"]]){
+      const centro = cosa.x + cosa.ancho / 2, sombra = p.pista.trazos.find(t => t.turno < cosa.turno
+        && t.ancho > 3 * t.alto && Math.abs(t.ancho - 2 * H[nombre] * k) < 2 && Math.abs(t.y + t.alto / 2 - base) < .1 * k);
+      assert.ok(sombra && Math.abs(sombra.x + sombra.ancho / 2 - centro) < .1 * k, `la sombra de ${nombre}`);
+    }
+    const encima = p.pista.trazos.filter(t => t.turno > cono.turno && t.turno < coche.turno && t.ancho < .3 * k);
+    assert.equal(encima.length, 0, "nada estorba");
+  }
+});
+
+test("la sombra del coche se queda en el camino y se achica cuando Benny sube", async () => {
+  const p = await empieza(), { k, base } = p.juego.pintor, sombra = () => {
+    solo(p, 16);
+    cuadro(p);
+    const [coche] = piezas(p, "coche"), centro = coche.x + coche.ancho / 2;
+    return p.pista.trazos.filter(t => t.ancho > 5 * t.alto && t.ancho < 4 * k && Math.abs(t.y + t.alto / 2 - base) < .1 * k
+      && Math.abs(t.x + t.ancho / 2 - centro) < .3 * k)[0]?.ancho;
+  };
+  const abajo = sombra();
+  toca(p);
+  const L = Array.from({ length: 12 }, sombra);
+  assert.ok(L.every((w, i) => w < (L[i - 1] ?? abajo)), L.join());
+});
+
+test("las llantas ruedan sin patinar: giran justo lo que avanza el coche", async () => {
+  const p = await empieza(), { pintor, partida } = p.juego, { base, k } = pintor, PASO = .01;
+  let vueltas = 0, antes = null, radio;
+  for (let x = 100; x < 104; x += PASO){
+    p.pista.pintado.length = 0;
+    pintor.pinta({ estado: "corre", vista: { ...partida.vista, x, y: 0, piso: true, cosas: [], premios: [] } }, 0);
+    const n = [0, 1, 2, 3, 4, 5].find(n => piezas(p, "rueda" + n).some(d => d.alfa === 1)),
+      [llanta] = piezas(p, "rueda" + n);
+    radio ??= (base - llanta.y - llanta.alto / 2) / k;
+    if (antes !== null) vueltas += (n - antes + 9) % 6 - 3;
+    antes = n;
+  }
+  // los 6 dibujos son un quinto de vuelta y van como las manecillas del reloj: así rueda lo que va a la derecha
+  const giro = vueltas / 6 * (2 * Math.PI / 5);
+  assert.ok(Math.abs(giro - 4 / radio) < .5, `giró ${giro} y debía ${4 / radio}`);
+});
+
+test("las rayas de velocidad pasan hacia atrás con turbo y hacia adelante cuando el tiempo regresa", async () => {
+  const p = await empieza(), rayas = () => {
+    cuadro(p);
+    const [coche] = piezas(p, "coche");
+    return p.pista.trazos.filter(t => t.turno > coche.turno && t.color === "#ffffff").map(t => t.x);
+  };
+  const corren = () => {
+    const antes = rayas(), luego = rayas();
+    assert.equal(antes.length, 16);
+    return luego.filter((x, i) => x > antes[i]).length;
+  };
+  g(p).cosas = [];
+  assert.equal(rayas().length, 0, "corriendo normal no hay");
+  g(p).turbo = 5;
+  assert.ok(corren() <= 2, "con turbo, a la izquierda");
+  Object.assign(g(p), { turbo: 0, replays: 1 });
+  pon(p, "valla");
+  hasta(p, "regresa");
+  assert.ok(corren() >= 14, "al regresar, a la derecha");
+});
+
+test("corriendo, el paisaje se pinta a su tamaño exacto; al esperar y al perder, la cámara se acerca", async () => {
+  const p = await abre(), acerca = () => {
+    cuadro(p);
+    return capas(p)[0].ancho / capas(p)[0].imagen.width;
+  };
+  p.avanzar(500);
+  assert.ok(acerca() > 1.1);
+  toca(p);
+  suelta(p);
+  solo(p, 2600);
+  assert.equal(acerca(), 1, "nítido");
+  assert.ok(capas(p).every(d => Number.isInteger(d.x) && Number.isInteger(d.y)), "y sin medios pixeles");
+  g(p).replays = 0;
+  pon(p, "valla");
+  hasta(p, "golpe");
+  p.avanzar(300);
+  assert.ok(acerca() > 1.05);
+});
+
+test("mientras dura la gracia el coche parpadea, y luego se queda firme", async () => {
+  const p = await empieza(), alfas = () => {
+    const L = [];
+    for (let i = 0; i < 40; i++){
+      g(p).cosas = [];
+      cuadro(p);
+      L.push(piezas(p, "coche")[0].alfa);
+    }
+    return L;
+  };
+  g(p).gracia = 1;
+  const L = alfas(), tenue = L.filter(a => a < 1).length;
+  assert.ok(tenue > 8 && tenue < 30 && Math.min(...L) > .4, `${tenue} de 40`);
+  g(p).gracia = 0;
+  assert.ok(alfas().every(a => a === 1));
+});
+
+test("los huesos y la pelota giran, la paloma aletea, y las chispas se ven donde van", async () => {
+  const p = await empieza(), vistos = new Set(), { efectos } = p.juego.pintor;
+  for (let i = 0; i < 60; i++){
+    Object.assign(g(p), { cosas: [{ tipo: "paloma", x: g(p).x + 6, y: 3, vx: 0 }], premios: [
+      { tipo: "hueso", x: g(p).x + 5, y: 1 }, { tipo: "pelota", x: g(p).x + 7, y: 1 }] });
+    cuadro(p);
+    for (const n of Object.keys(HOJA)) if (piezas(p, n).length) vistos.add(n);
+  }
+  for (const [n, cuantos] of [["paloma", 6], ["hueso", 7], ["pelota", 6]])
+    assert.ok([...vistos].filter(v => v.startsWith(n)).length >= cuantos, n);
+  solo(p, 1500);
+  efectos.avisa("record", p.juego.partida);
+  cuadro(p);
+  const { k, base, camara } = p.juego.pintor;
+  assert.ok(efectos.particulas.length > 20);
+  for (const q of efectos.particulas){
+    const x = (q.x - camara) * k, y = base - q.y * k;
+    assert.ok(p.pista.trazos.some(t => t.color === q.color && Math.abs(t.x + t.ancho / 2 - x) < 1
+      && Math.abs(t.y + t.alto / 2 - y) < 1 && t.alfa > .8), "una chispa en su lugar");
+  }
 });
 
 test("si las imágenes de un mundo no llegan, se sigue en el anterior", async () => {
