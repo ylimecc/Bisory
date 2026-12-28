@@ -1,0 +1,66 @@
+/* Benny Runner en una página: junta la partida, el pintor, el marcador, el sonido y los controles. */
+import { Partida } from "./partida.js";
+import { Pintor } from "./pintor.js";
+import { Marcador } from "./marcador.js";
+import { Sonido } from "./sonido.js";
+
+const RECORD = "perrito_runner_best", SONIDO = "benny_sonido";   // la llave del récord es la de siempre: nadie pierde el suyo
+const lee = llave => { try { return localStorage.getItem(llave); } catch { return null; } };   // hay navegadores que lo prohíben
+const guarda = (llave, valor) => { try { localStorage.setItem(llave, valor); } catch { /* se juega igual, sin guardar */ } };
+const TECLAS = { Space: "salta", ArrowUp: "salta", KeyW: "salta", KeyP: "para", Escape: "para", KeyM: "suena", KeyR: "otra" };
+
+export class Juego {
+  #antes = null; #cuadro = 0; #aLaVista = true; #dedo = null;
+
+  /* auto: juega solo, sin marcador ni controles, hasta que alguien pida jugar. teclado: quién oye las teclas.
+     alAvisar: para que la página se entere de lo que pasa en la partida. alSalir: si está, hay un botón para dejar de jugar. */
+  constructor(caja, { auto = false, numero = "404", ruta = "juego/img/", teclado = window, calma = matchMedia("(prefers-reduced-motion: reduce)").matches, alAvisar = () => {}, alSalir } = {}) {
+    Object.assign(this, { caja, calma, alAvisar, alSalir }); if (alSalir) caja.dataset.salida = ""; const lienzo = document.createElement("canvas"); lienzo.setAttribute("aria-hidden", "true"); caja.prepend(lienzo);
+    this.pintor = new Pintor(lienzo, { ruta, numero, calma }); this.marcador = new Marcador(caja); this.sonido = new Sonido({ prendido: lee(SONIDO) !== "no" }); this.marcador.sonido(this.sonido.prendido);
+    this.#nueva(auto); this.#controles(teclado);
+  }
+  #nueva(auto) {
+    this.partida = new Partida({ ancho: this.partida?.ancho ?? 17, record: Number(lee(RECORD)) || 0, auto, avisa: (aviso, partida) => this.#avisa(aviso, partida) }); this.caja.dataset.modo = auto ? "solo" : "tuyo";
+    if (auto && this.calma) { for (let i = 0; i < 400; i++) this.partida.paso(1 / 60); this.partida.pausa(); }   // a quien pide menos movimiento, la demostración lo espera en pausa y a media carrera
+  }
+  #avisa(aviso, partida) {
+    this.pintor.efectos.avisa(aviso, partida); this.alAvisar(aviso, partida); if (partida.auto) return;
+    this.marcador.avisa(aviso, partida); this.sonido.avisa(aviso, partida); if (aviso === "fin" && partida.nuevoRecord) guarda(RECORD, partida.record);
+  }
+
+  /* ---------- lo que se puede pedir ---------- */
+  salta() { this.sonido.despierta(); this.partida.pulsa(); }
+  jugar() { if (this.partida.auto) this.#nueva(false); this.caja.focus({ preventScroll: true }); this.salta(); this.partida.suelta(); this.#despierta(); }
+  salir() { this.sonido.avisa("pausa", this.partida); this.#nueva(true); this.#despierta(); this.alSalir(); }
+  para() { if (!this.partida.auto) this.sonido.despierta(); this.partida.pausa(); }
+  otra() { if (this.partida.estado === "lista") return; this.partida.pausada = false; this.partida.empieza(); }
+  suena() { this.sonido.despierta(); const prendido = this.sonido.cambia(); guarda(SONIDO, prendido ? "si" : "no"); this.marcador.sonido(prendido); }
+
+  /* ---------- teclas, dedos y botones ---------- */
+  #controles(teclado) {
+    const { partes } = this.marcador; for (const [clave, pide] of Object.entries({ jugar: "jugar", seguir: "salta", otra: "salta", para: "para", suena: "suena", salir: "salir" })) partes[clave].addEventListener("click", e => {
+      /* El foco vuelve al juego, para que espacio salte. Solo se queda en un botón que sigue a la vista y se usó con el teclado (0 clics). */
+      if (e.detail || pide === "salta") this.caja.focus({ preventScroll: true }); this[pide]();
+    });
+    teclado.addEventListener("keydown", e => this.#tecla(e)); teclado.addEventListener("keyup", e => { if (TECLAS[e.code] === "salta") this.partida.suelta(); });
+    this.caja.addEventListener("pointerdown", e => { if (this.partida.auto || e.button || e.target.closest("button,a")) return; this.#dedo = e.pointerId; this.salta(); });
+    for (const tipo of ["pointerup", "pointercancel"]) addEventListener(tipo, e => { if (e.pointerId === this.#dedo) this.partida.suelta(); });
+    document.addEventListener("visibilitychange", () => this.#despierta()); addEventListener("blur", () => this.#descansa());
+    new ResizeObserver(() => this.mide()).observe(this.caja); new IntersectionObserver(([e]) => { this.#aLaVista = e.isIntersecting; this.#despierta(); }).observe(this.caja);
+  }
+  #tecla(e) {
+    const pide = TECLAS[e.code]; if (!pide || this.partida.auto || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("button,a,input") && e.code === "Space") return;
+    e.preventDefault(); if (!e.repeat) this[pide]();
+  }
+
+  /* ---------- el reloj ---------- */
+  async abre() { await this.pintor.prepara(); this.mide(); this.lista = true; this.#despierta(); this.pintor.abreLosDemas(); return this; }
+  mide() { const { clientWidth: w, clientHeight: h } = this.caja; if (!w || !h) return; this.partida.mide(this.pintor.mide(w, h, devicePixelRatio)); if (this.lista) this.#pinta(0); }
+  #descansa() { if (!this.partida.auto && !this.partida.pausada) this.partida.pausa(); }
+  #despierta() {
+    const corre = this.lista && this.#aLaVista && !document.hidden; if (!corre) { cancelAnimationFrame(this.#cuadro); this.#cuadro = 0; this.#descansa(); return; }
+    if (!this.#cuadro) { this.#antes = null; this.#cuadro = requestAnimationFrame(this.#late); }
+  }
+  #late = ahora => { const dt = this.#antes === null ? 0 : Math.min((ahora - this.#antes) / 1000, .05); this.#antes = ahora; this.#cuadro = requestAnimationFrame(this.#late); this.partida.paso(dt); this.#pinta(dt); };
+  #pinta(dt) { this.pintor.pinta(this.partida, dt); this.marcador.pon(this.partida); }
+}

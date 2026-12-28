@@ -82,8 +82,8 @@ function pon(g, f, x, v) {
 function siembra(g) {
   const v = crucero(g), f = elige(g, v), x = lejosDelMarco(g, g.siembra, f.ancho) + f.ancho / 2, pausa = Math.max(.95, 1.3 - g.puntos / 3000) + azar(g) * .8;
   pon(g, f, x, v); g.siembra = x + f.ancho / 2 + v * pausa;
-  if (f.alta) { if (azar(g) < .7) fila(g, x, .7); } else if (azar(g) < .5) arco(g, x, v);
-  if (pausa > 1.5) fila(g, x + f.ancho / 2 + v * pausa * .55, .7, 3);
+  if (f.alta) { if (azar(g) < .7) fila(g, x, .9); } else if (azar(g) < .5) arco(g, x, v);
+  if (pausa > 1.5) fila(g, x + f.ancho / 2 + v * pausa * .55, .9, 3);
 }
 
 /* ---------- el movimiento ---------- */
