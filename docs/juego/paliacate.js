@@ -17,9 +17,10 @@ class Punta {
   puntos = Array.from({ length: PUNTOS }, (_, i) => ({ x: -i * LARGO, y: i, ax: -i * LARGO, ay: i }));
   constructor(fase) { this.fase = fase; }
 
-  ata(x, y) {
-    const [nudo] = this.puntos, dx = x - nudo.x, dy = y - nudo.y;
-    if (Math.hypot(dx, dy) > SALTO) for (const q of this.puntos) { q.x += dx; q.y += dy; q.ax += dx; q.ay += dy; }
+  ata(x, y, junto) {
+    const [nudo] = this.puntos, brinca = Math.hypot(x - nudo.x, y - nudo.y) > SALTO;
+    const [dx, dy] = [x - nudo.x, y - nudo.y].map(d => brinca ? d : d * junto);
+    for (const q of this.puntos) { q.x += dx; q.y += dy; q.ax += dx; q.ay += dy; }
     Object.assign(nudo, { x, y });
     this.#descansa();
   }
@@ -62,9 +63,9 @@ export class Paliacate {
   #reloj = 0;
   #falta = 0;
 
-  /* x, y: dónde va el nudo. viento: pixeles por segundo. */
-  paso(dt, x, y, viento) {
-    this.#puntas.forEach((p, i) => p.ata(x, y + i));
+  /* x, y: dónde va el nudo. viento: pixeles por segundo. junto: qué tanto se mueve toda la cuerda con él. */
+  paso(dt, x, y, viento, junto) {
+    this.#puntas.forEach((p, i) => p.ata(x, y + i, junto));
     for (this.#falta += dt; this.#falta >= PASO; this.#falta -= PASO) {
       this.#reloj += PASO;
       for (const p of this.#puntas) p.paso(viento, this.#reloj);

@@ -56,7 +56,8 @@ export class Benny {
   paso(dt, g, estado, efectos) {
     const { dibujo, dx, sube } = this.pose = pose(g, estado, efectos), [, , , , , , nudoX, nudoY] = BENNY[dibujo];
     const viento = !g.vivo ? 26 : estado === "lista" ? 190 + Math.sin(efectos.tiempo * .9) * 60 : 190 + g.v * METRO / 2;
-    this.#paliacate.paso(dt, dx + nudoX, nudoY - Math.round(sube), viento);
+    // si se quedara atrás, el paliacate se pararía como antena: al caer un poco, y del todo cuando el tiempo regresa
+    this.#paliacate.paso(dt, dx + nudoX, nudoY - Math.round(sube), viento, estado === "regresa" ? 1 : .55);
   }
   #dibuja(c, hoja, X, Y) {   // con un pixel de más por lado, para la orilla
     const [x, y, w, h, izq, arriba] = BENNY[this.pose.dibujo];

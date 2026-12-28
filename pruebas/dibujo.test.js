@@ -217,6 +217,28 @@ test("el paliacate sale siempre de su cuello, ondea hacia atrás, y sentado no s
   }
 });
 
+test("el paliacate nunca se para como antena: al caer ondea en diagonal y, cuando el tiempo regresa, va tendido", async () => {
+  const p = await empieza();
+  const mide = () => {   // cuánto sube sobre el nudo y qué tan ancho se ve
+    const [b] = benny(p), [, , , , , arriba, , nudoY] = BENNY[b.nombre], nudo = b.y + 1 - arriba + nudoY;
+    return trazos(p).filter(t => ["#c23030", "#f2503f"].includes(t.color)).map(t => [nudo - t.y, t.ancho]);
+  };
+  const salto = [], regreso = [], alto = L => Math.max(...L.map(q => q[0]));
+  toca(p);
+  solo(p, 160);
+  suelta(p);
+  solo(p, 640, () => salto.push(...mide()));
+  assert.ok(alto(salto) > 30 && alto(salto) < 41, `al caer sube ${alto(salto)} pixeles`);
+  assert.ok(Math.min(...salto.map(q => q[1])) > 20);
+  pon(p, "hidrante");
+  hasta(p, "regresa");
+  while (estado(p) === "regresa"){
+    regreso.push(...mide());
+    cuadro(p);
+  }
+  assert.ok(regreso.length > 60 && alto(regreso) < 30, `al regresar sube ${alto(regreso)}`);
+});
+
 test("cada mundo le da a Benny su luz y una orilla clara de un pixel", async () => {
   const p = await empieza();
   for (const [mundo, { luz }] of MUNDOS.entries()){
