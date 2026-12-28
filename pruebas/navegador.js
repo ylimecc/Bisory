@@ -232,7 +232,7 @@ function lienzo(){
   };
   const degradado = (...args) => {
     finitos("degradado", args);
-    return { colores: [], lugares: [], addColorStop(donde, color){
+    return { args, colores: [], lugares: [], addColorStop(donde, color){
       assert.ok(donde >= (this.lugares.at(-1) ?? 0) && donde <= 1);
       assert.match(color, /^(#[\da-f]{6}|rgba\((\d+,){3}[\d.e-]+\))$/);
       this.colores.push(color);

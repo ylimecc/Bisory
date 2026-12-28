@@ -24,7 +24,10 @@ const piezas = (p, cuales = "") => {
   return p.pista.pintado.map(d => {
     if (d.imagen === pantalla) return { ...enChico(p, d), hoja: "video", nombre: "video" };
     const hoja = origen(d.imagen).match(/(\w+)\.webp$/)[1], [x, y, w, h] = d.de, X = x + w / 2, Y = y + h / 2;
-    const [nombre] = Object.entries(HOJAS[hoja]).find(([, [a, b, c, e]]) => X >= a && X < a + c && Y >= b && Y < b + e);
+    const [nombre, [a, b, c, e]] = Object.entries(HOJAS[hoja])
+      .find(([, [a, b, c, e]]) => X >= a && X < a + c && Y >= b && Y < b + e), orilla = +(hoja === "benny");
+    assert.ok(x >= a - orilla && y >= b - orilla && x + w <= a + c + orilla && y + h <= b + e + orilla,
+      `${nombre} toma pixeles de otro dibujo`);
     return { ...enChico(p, d), hoja, nombre };
   }).filter(d => d.nombre.startsWith(cuales));
 };

@@ -44,10 +44,9 @@ export class Paisaje {
     raya(hondo, 0, 12, ancho, alto - 12);
     raya(brillo, 0, 0, ancho);
     for (let j = 1; j < alto; j++) {
-      const medio = 7 + j * 1.25 + Math.sin(j * 1.7 + t * 2.4) * 5;
+      const largo = (16 + j * 2.6) * (.7 + .3 * Math.sin(j * 2.3 + t * 3));
       if (modulo(j * 3 + Math.floor(t * 5), 4) < 3)
-        raya(j % 3 ? olas : brillo, sol - medio + Math.sin(t * 1.6 + j * .9) * 3, j,
-          medio * 2 * (.55 + .45 * Math.sin(j * 2.3 + t * 3) ** 2));
+        raya(j % 3 ? olas : brillo, sol - largo / 2 + Math.sin(t * 1.6 + j * .9) * 3, j, largo);
       if (j % 3 === 1) for (let i = 0; i < 7; i++)
         raya(olas, modulo(i * 97 + j * 53 - camara * .16 + Math.sin(t + j) * 6, ancho + 40) - 20, j, 5 + i * j % 9);
     }
