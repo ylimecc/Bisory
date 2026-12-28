@@ -1,6 +1,15 @@
 // Lo escribe arte/arma.py: no se edita a mano.
-// CAPAS, en metros de la pista. HOJA: por pieza, x, y, ancho y alto en pixeles; después, izquierda, arriba, ancho y alto en metros.
-export const CAPAS = {"montes": {"ancho": 24, "alto": 5.2, "abajo": 1.0, "ritmo": 0.05}, "lejos": {"ancho": 16.8, "alto": 3.36, "abajo": 0.112, "ritmo": 0.22}, "medio": {"ancho": 17.2, "alto": 5.332, "abajo": -0.682, "ritmo": 0.52}, "pista": {"ancho": 20, "alto": 3.5, "abajo": -2.9, "ritmo": 1}};
+
+// Cada capa del paisaje, en metros de la pista.
+export const CAPAS = {
+  montes: { ancho: 24, alto: 5.2, abajo: 1.0, ritmo: 0.05 },
+  lejos: { ancho: 16.8, alto: 3.36, abajo: 0.112, ritmo: 0.22 },
+  medio: { ancho: 17.2, alto: 5.332, abajo: -0.682, ritmo: 0.52 },
+  pista: { ancho: 20, alto: 3.5, abajo: -2.9, ritmo: 1 },
+};
+
+// Cada pieza de hoja.webp: x, y, ancho y alto en pixeles;
+// después, izquierda, arriba, ancho y alto en metros.
 export const HOJA = {
   benny: [363, 0, 244, 267, -0.9037, 1.98, 1.8074, 1.98],
   coche: [936, 695, 427, 152, -1.5796, 1.2037, 3.163, 1.1259],

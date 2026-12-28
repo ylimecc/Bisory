@@ -9,69 +9,189 @@ const barras = p => p.uno("#barras").children.map(b => b.style["--h"]);
 
 test("la ventana juega sola, sin marcador, sin ruido y sin quitarle las teclas a la página", async () => {
   const p = await abrir("index.html"); p.avanzar(3000);
-  assert.equal(modo(p), "solo"); assert.equal(estado(p), "corre"); assert.ok(!p.seVe(p.uno(".j-capa"))); assert.ok(p.seVe(p.uno("#juega")) && p.seVe(p.uno(".mando")));
-  p.uno("#juego").focus(); assert.ok(!p.tecla("Space").detenido, "la barra espaciadora debe seguir bajando la página"); p.uno("#juego").dispara("pointerdown", { button: 0, pointerId: 1 }); assert.equal(p.notas.length, 0);
+  assert.equal(modo(p), "solo");
+  assert.equal(estado(p), "corre");
+  assert.ok(!p.seVe(p.uno(".j-capa")));
+  assert.ok(p.seVe(p.uno("#juega")) && p.seVe(p.uno(".mando")));
+  p.uno("#juego").focus();
+  assert.ok(!p.tecla("Space").detenido, "la barra espaciadora debe seguir bajando la página");
+  p.uno("#juego").dispara("pointerdown", { button: 0, pointerId: 1 });
+  assert.equal(p.notas.length, 0);
 });
 
 test("«Jugar» te da el control: aparece el marcador, se esconde la barra y la ventana queda a la vista", async () => {
-  const p = await abrir("index.html"); p.avanzar(3000); p.clic("#juega"); p.avanzar(50);
-  assert.equal(modo(p), "tuyo"); assert.equal(estado(p), "corre"); assert.ok(p.seVe(p.uno(".j-capa"))); assert.ok(!p.seVe(p.uno(".mando")) && !p.seVe(p.uno("#juega"))); assert.equal(p.activo, p.uno("#juego"));
-  assert.deepEqual([p.raiz.aLaVista.nodo.id, p.raiz.aLaVista.block], ["ventana", "center"]); assert.ok(p.notas.length > 0); assert.equal(p.uno("[data-j=puntos]").textContent, "0");
-  p.avanzar(1200); const antes = p.notas.length; assert.ok(p.tecla("Space").detenido); p.avanzar(20); assert.ok(p.notas.length > antes + 1, "con espacio, Benny salta");
+  const p = await abrir("index.html");
+  p.avanzar(3000);
+  p.clic("#juega");
+  p.avanzar(50);
+  assert.equal(modo(p), "tuyo");
+  assert.equal(estado(p), "corre");
+  assert.ok(p.seVe(p.uno(".j-capa")));
+  assert.ok(!p.seVe(p.uno(".mando")) && !p.seVe(p.uno("#juega")));
+  assert.equal(p.activo, p.uno("#juego"));
+  assert.deepEqual([p.raiz.aLaVista.nodo.id, p.raiz.aLaVista.block], ["ventana", "center"]);
+  assert.ok(p.notas.length > 0);
+  assert.equal(p.uno("[data-j=puntos]").textContent, "0");
+  p.avanzar(1200);
+  const antes = p.notas.length;
+  assert.ok(p.tecla("Space").detenido);
+  p.avanzar(20);
+  assert.ok(p.notas.length > antes + 1, "con espacio, Benny salta");
 });
 
 test("al girar el celular a media partida, la ventana vuelve a quedar a la vista; si nadie juega, la página no se mueve", async () => {
-  const p = await abrir("index.html"), gira = () => { p.raiz.aLaVista = null; p.ventana("(orientation:portrait)"); return p.raiz.aLaVista?.nodo.id; }; p.avanzar(500); assert.equal(gira(), undefined); p.clic("#juega"); p.avanzar(500); assert.equal(gira(), "ventana");
+  const p = await abrir("index.html"), gira = () => {
+    p.raiz.aLaVista = null;
+    p.ventana("(orientation:portrait)");
+    return p.raiz.aLaVista?.nodo.id;
+  };
+  p.avanzar(500);
+  assert.equal(gira(), undefined);
+  p.clic("#juega");
+  p.avanzar(500);
+  assert.equal(gira(), "ventana");
 });
 
 test("«Dejar de jugar» regresa la demostración y calla la música", async () => {
-  const p = await abrir("index.html"); p.avanzar(500); p.clic("#juega"); p.avanzar(2000); p.clic("[data-j=salir]"); p.avanzar(500); const notas = p.notas.length; p.avanzar(4000);
-  assert.equal(modo(p), "solo"); assert.equal(estado(p), "corre"); assert.ok(p.seVe(p.uno(".mando"))); assert.equal(p.activo, p.uno("#juega")); assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "false"); assert.equal(p.notas.length, notas);
+  const p = await abrir("index.html");
+  p.avanzar(500);
+  p.clic("#juega");
+  p.avanzar(2000);
+  p.clic("[data-j=salir]");
+  p.avanzar(500);
+  const notas = p.notas.length;
+  p.avanzar(4000);
+  assert.equal(modo(p), "solo");
+  assert.equal(estado(p), "corre");
+  assert.ok(p.seVe(p.uno(".mando")));
+  assert.equal(p.activo, p.uno("#juega"));
+  assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "false");
+  assert.equal(p.notas.length, notas);
 });
 
 test("la pausa de la demostración la detiene, junto con el último minuto, y la reanuda", async () => {
-  const p = await abrir("index.html"), boton = p.uno("#pausa"); p.avanzar(3000); assert.equal(boton.getAttribute("aria-pressed"), "false");
-  p.clic(boton); assert.equal(boton.getAttribute("aria-pressed"), "true"); p.avanzar(50); assert.equal(estado(p), "pausa"); const quietas = barras(p); p.avanzar(5000); assert.deepEqual(barras(p), quietas);
-  p.clic(boton); p.avanzar(5000); assert.equal(boton.getAttribute("aria-pressed"), "false"); assert.equal(estado(p), "corre"); assert.notDeepEqual(barras(p), quietas);
+  const p = await abrir("index.html"), boton = p.uno("#pausa");
+  p.avanzar(3000);
+  assert.equal(boton.getAttribute("aria-pressed"), "false");
+  p.clic(boton);
+  assert.equal(boton.getAttribute("aria-pressed"), "true");
+  p.avanzar(50);
+  assert.equal(estado(p), "pausa");
+  const quietas = barras(p);
+  p.avanzar(5000);
+  assert.deepEqual(barras(p), quietas);
+  p.clic(boton);
+  p.avanzar(5000);
+  assert.equal(boton.getAttribute("aria-pressed"), "false");
+  assert.equal(estado(p), "corre");
+  assert.notDeepEqual(barras(p), quietas);
 });
 
 test("a quien pide menos movimiento, la demostración lo espera en pausa y con el cuadro ya pintado", async () => {
   const p = await abrir("index.html", { reducido: true }); p.avanzar(500);
-  assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "true"); assert.equal(estado(p), "pausa"); assert.ok(p.lienzo(p.uno("#juego canvas")).pintado.length > 20);
-  p.clic("#pausa"); p.avanzar(100); assert.equal(estado(p), "corre"); p.clic("#guarda"); await p.respira(); assert.ok(p.uno("#aviso").classList.contains("abierto")); assert.equal(p.todos("*").flatMap(n => n.animaciones).length, 0);
+  assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "true");
+  assert.equal(estado(p), "pausa");
+  assert.ok(p.lienzo(p.uno("#juego canvas")).pintado.length > 20);
+  p.clic("#pausa");
+  p.avanzar(100);
+  assert.equal(estado(p), "corre");
+  p.clic("#guarda");
+  await p.respira();
+  assert.ok(p.uno("#aviso").classList.contains("abierto"));
+  assert.equal(p.todos("*").flatMap(n => n.animaciones).length, 0);
 });
 
 test("el último minuto son 60 barras: cada segundo entra una por la derecha y sale la más vieja", async () => {
-  const p = await abrir("index.html"), antes = barras(p); assert.equal(antes.length, 60); for (const h of antes) assert.ok(h >= 20 && h <= 100, h);
-  p.avanzar(1008); assert.deepEqual(barras(p).slice(0, 59), antes.slice(1)); p.avanzar(59000); const nuevas = barras(p); for (const h of nuevas) assert.ok(h >= 20 && h <= 100, h);
+  const p = await abrir("index.html"), antes = barras(p);
+  assert.equal(antes.length, 60);
+  for (const h of antes) assert.ok(h >= 20 && h <= 100, h);
+  p.avanzar(1008);
+  assert.deepEqual(barras(p).slice(0, 59), antes.slice(1));
+  p.avanzar(59000);
+  const nuevas = barras(p);
+  for (const h of nuevas) assert.ok(h >= 20 && h <= 100, h);
   assert.ok(Math.max(...nuevas) > Math.min(...nuevas) + 20, "las barras suben cuando pasa algo en el juego");
 });
 
 test("«Guardar replay» avisa en el idioma de la página, enseña el cuadro que guardó y se va solo", async () => {
   for (const [navegador, dice] of [["es-MX", "Replay guardado (60 s)"], ["en-US", "Replay saved (60 s)"]]){
-    const p = await abrir("index.html", { navegador }), aviso = p.uno("#aviso"), abierto = () => aviso.classList.contains("abierto"); p.avanzar(1000); assert.ok(!abierto()); assert.equal(p.uno("#voz").textContent, "");
-    p.clic("#guarda"); assert.ok(abierto() && p.uno("#ventana").classList.contains("guardando")); assert.equal(p.uno("#voz").textContent, dice); assert.equal(p.uno("#voz").getAttribute("role"), "status"); assert.equal(p.texto(aviso).trim(), dice);
-    const [foto] = p.lienzo(p.uno("#avisoFoto")).pintado; assert.equal(foto.imagen, p.uno("#juego canvas")); assert.ok(foto.de[2] / foto.de[3] > 1.76 && foto.de[2] / foto.de[3] < 1.79, "el cuadro se recorta, no se aplasta");
-    await p.respira(); assert.equal(p.todos(".vuela").length, 0); assert.equal(p.uno("#avisoFoto").style.visibility, ""); assert.ok(p.uno("#benny").children.every(n => n.animaciones.length === 1), "Benny brinca completo");
-    p.avanzar(2000); p.clic("#guarda"); p.avanzar(2000); assert.ok(abierto(), "el segundo clic vuelve a contar el tiempo"); p.avanzar(1500); assert.ok(!abierto()); assert.equal(p.uno("#voz").textContent, "");
+    const p = await abrir("index.html", { navegador }), aviso = p.uno("#aviso"),
+      abierto = () => aviso.classList.contains("abierto");
+    p.avanzar(1000);
+    assert.ok(!abierto());
+    assert.equal(p.uno("#voz").textContent, "");
+    p.clic("#guarda");
+    assert.ok(abierto() && p.uno("#ventana").classList.contains("guardando"));
+    assert.equal(p.uno("#voz").textContent, dice);
+    assert.equal(p.uno("#voz").getAttribute("role"), "status");
+    assert.equal(p.texto(aviso).trim(), dice);
+    const [foto] = p.lienzo(p.uno("#avisoFoto")).pintado;
+    assert.equal(foto.imagen, p.uno("#juego canvas"));
+    assert.ok(foto.de[2] / foto.de[3] > 1.76 && foto.de[2] / foto.de[3] < 1.79,
+      "el cuadro se recorta, no se aplasta");
+    await p.respira();
+    assert.equal(p.todos(".vuela").length, 0);
+    assert.equal(p.uno("#avisoFoto").style.visibility, "");
+    assert.ok(p.uno("#benny").children.every(n => n.animaciones.length === 1), "Benny brinca completo");
+    p.avanzar(2000);
+    p.clic("#guarda");
+    p.avanzar(2000);
+    assert.ok(abierto(), "el segundo clic vuelve a contar el tiempo");
+    p.avanzar(1500);
+    assert.ok(!abierto());
+    assert.equal(p.uno("#voz").textContent, "");
   }
 });
 
 test("«Estilo retro»: la raya sigue al control", async () => {
-  const p = await abrir("index.html"), retro = p.uno("#retro"); assert.equal(retro.style["--corte"], "56%"); p.uno("#corte").value = "20"; p.uno("#corte").dispara("input"); assert.equal(retro.style["--corte"], "20%");
+  const p = await abrir("index.html"), retro = p.uno("#retro");
+  assert.equal(retro.style["--corte"], "56%");
+  p.uno("#corte").value = "20";
+  p.uno("#corte").dispara("input");
+  assert.equal(retro.style["--corte"], "20%");
 });
 
 test("«Siempre visible»: la chinche pasa la ventana adelante o atrás", async () => {
-  const p = await abrir("index.html"), fijo = p.uno("#fijo"), atras = () => p.uno("#encimadas").classList.contains("atras"); assert.ok(!atras());
-  fijo.checked = false; fijo.dispara("change"); assert.ok(atras()); fijo.checked = true; fijo.dispara("change"); assert.ok(!atras());
+  const p = await abrir("index.html"), fijo = p.uno("#fijo"),
+    atras = () => p.uno("#encimadas").classList.contains("atras");
+  assert.ok(!atras());
+  fijo.checked = false;
+  fijo.dispara("change");
+  assert.ok(atras());
+  fijo.checked = true;
+  fijo.dispara("change");
+  assert.ok(!atras());
 });
 
 test("«Ventana mini»: sigue al dedo y al soltarla se acomoda en la esquina más cercana; un empujoncito la manda al otro lado", async () => {
-  const p = await abrir("index.html"), flota = p.uno("#flota"), mesa = flota.padre, texto = mesa.querySelector("p"); Object.assign(mesa, { clientWidth: 400 }); Object.assign(flota, { offsetWidth: 220, offsetTop: 300 }); Object.assign(texto, { offsetTop: 80, offsetHeight: 50 });
-  let reloj = 0; const dedo = (tipo, x, y, dt = 400) => flota.dispara(tipo, { pointerId: 1, clientX: x, clientY: y, timeStamp: reloj += dt }), lugar = () => flota.style.translate;
+  const p = await abrir("index.html"), flota = p.uno("#flota"), mesa = flota.padre, texto = mesa.querySelector("p");
+  Object.assign(mesa, { clientWidth: 400 });
+  Object.assign(flota, { offsetWidth: 220, offsetTop: 300 });
+  Object.assign(texto, { offsetTop: 80, offsetHeight: 50 });
+  let reloj = 0;
+  const dedo = (tipo, x, y, dt = 400) => flota.dispara(tipo,
+    { pointerId: 1, clientX: x, clientY: y, timeStamp: reloj += dt }), lugar = () => flota.style.translate;
   dedo("pointermove", 90, 90); assert.equal(lugar(), undefined, "sin tocarla no se mueve");
-  dedo("pointerdown", 300, 300); dedo("pointermove", 280, 290); assert.equal(lugar(), "-20px -10px"); assert.ok(flota.classList.contains("agarrada")); dedo("pointerup", 280, 290); assert.equal(lugar(), "0px 0px"); assert.ok(!flota.classList.contains("agarrada"));
-  dedo("pointerdown", 300, 300); dedo("pointermove", 190, 200); dedo("pointerup", 190, 200); assert.equal(lugar(), "-140px -152px", "arriba a la izquierda, debajo del texto");
-  dedo("pointerdown", 100, 100); dedo("pointermove", 140, 102, 40); dedo("pointercancel", 140, 102); assert.equal(lugar(), "0px -152px", "con impulso a la derecha");
-  p.ventana("resize"); assert.equal(lugar(), "0px 0px"); texto.offsetTop = 230; dedo("pointerdown", 300, 300); dedo("pointermove", 300, 100); dedo("pointerup", 300, 100); assert.equal(lugar(), "0px 0px", "si no cabe arriba del texto, se queda abajo");
+  dedo("pointerdown", 300, 300);
+  dedo("pointermove", 280, 290);
+  assert.equal(lugar(), "-20px -10px");
+  assert.ok(flota.classList.contains("agarrada"));
+  dedo("pointerup", 280, 290);
+  assert.equal(lugar(), "0px 0px");
+  assert.ok(!flota.classList.contains("agarrada"));
+  dedo("pointerdown", 300, 300);
+  dedo("pointermove", 190, 200);
+  dedo("pointerup", 190, 200);
+  assert.equal(lugar(), "-140px -152px", "arriba a la izquierda, debajo del texto");
+  dedo("pointerdown", 100, 100);
+  dedo("pointermove", 140, 102, 40);
+  dedo("pointercancel", 140, 102);
+  assert.equal(lugar(), "0px -152px", "con impulso a la derecha");
+  p.ventana("resize");
+  assert.equal(lugar(), "0px 0px");
+  texto.offsetTop = 230;
+  dedo("pointerdown", 300, 300);
+  dedo("pointermove", 300, 100);
+  dedo("pointerup", 300, 100);
+  assert.equal(lugar(), "0px 0px", "si no cabe arriba del texto, se queda abajo");
 });

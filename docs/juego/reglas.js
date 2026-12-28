@@ -2,16 +2,23 @@
    Todo va en metros y segundos. x crece hacia adelante; y es la altura sobre el camino.
    Las cajas son [izquierda, abajo, ancho, alto], contadas desde Benny. */
 
+export const entre = (min, v, max) => Math.max(min, Math.min(max, v));
+
 export const ESCALA = .85;   // cuánto miden Benny y su coche en el juego, contra su dibujo
 export const SALTO = { impulso: 13.2, sube: 31, corta: 56, cae: 46, rebote: 11, memoria: .14 };
-export const V0 = 9, TRAMO = 160, MUNDOS = 4;                 // velocidad inicial, metros de cada mundo y cuántos son
-export const LIBRE = { antes: 8, despues: 10 };               // metros sin obstáculos alrededor del marco que cambia de mundo
-export const HUESOS = 12, REPLAYS = 3, TURBO = 6, GRACIA = 1.3;   // huesos por replay, cuántos replays caben, y segundos de turbo y de gracia
+// velocidad inicial, metros de cada mundo y cuántos son
+export const V0 = 9, TRAMO = 160, MUNDOS = 4;
+// metros sin obstáculos alrededor del marco que cambia de mundo
+export const LIBRE = { antes: 8, despues: 10 };
+// huesos por replay, cuántos replays caben, y segundos de turbo y de gracia
+export const HUESOS = 12, REPLAYS = 3, TURBO = 6, GRACIA = 1.3;
 export const PUNTOS = { hueso: 5, rebote: 15, empuja: 10 };
 export const COCHE = [-1.12, .06, 2.24, .76], BENNY = [-.5, .8, .9, 1.1];
 const ALCANCE = [-1.35, -.1, 2.7, 2.5];                       // dónde se recogen los premios
-export const CAJAS = { cono: [.62, .98], hidrante: [.62, 1.1], valla: [1.5, .95], paloma: [1, .5] };   // ancho y alto de lo que choca
-export const PALOMA = { baja: .6, alta: 2.7 };                // la alta deja aire a la vista sobre las orejas: se nota que ahí no se brinca
+// ancho y alto de lo que choca
+export const CAJAS = { cono: [.62, .98], hidrante: [.62, 1.1], valla: [1.5, .95], paloma: [1, .5] };
+// la alta deja aire a la vista sobre las orejas: se nota que ahí no se brinca
+export const PALOMA = { baja: .6, alta: 2.7 };
 
 /* Lo que puede salir al camino: qué y a cuántos metros del centro, desde cuántos puntos y qué tan seguido. */
 const FIGURAS = [
@@ -26,86 +33,131 @@ const FIGURAS = [
   { cosas: [["hidrante", -1.1], ["cono", 0], ["hidrante", 1.1]], desde: 500, peso: 1.5 },
 ].map(f => ({
   ...f, vuela: f.cosas[0][0] === "paloma", alta: f.cosas[0][2] === PALOMA.alta,
-  ancho: Math.max(...f.cosas.map(([t, x]) => x + CAJAS[t][0] / 2)) * 2, alto: Math.max(...f.cosas.map(([t, , y = 0]) => y + CAJAS[t][1])),
+  ancho: Math.max(...f.cosas.map(([t, x]) => x + CAJAS[t][0] / 2)) * 2,
+  alto: Math.max(...f.cosas.map(([t, , y = 0]) => y + CAJAS[t][1])),
 }));
 
 /* La altura de un salto completo a los t segundos. Los huesos se acomodan sobre esa curva. */
 const SUBIDA = SALTO.impulso / SALTO.sube, CIMA = SALTO.impulso ** 2 / 2 / SALTO.sube;
-const altura = t => t < SUBIDA ? SALTO.impulso * t - SALTO.sube * t * t / 2 : CIMA - SALTO.cae * (t - SUBIDA) ** 2 / 2;
-/* Cuántos segundos de un salto completo quedan por encima de una altura, y cuántos de esos sobran al librar una figura. */
+const altura = t => t < SUBIDA ? SALTO.impulso * t - SALTO.sube * t * t / 2
+  : CIMA - SALTO.cae * (t - SUBIDA) ** 2 / 2;
+/* Cuántos segundos de un salto completo quedan por encima de una altura,
+   y cuántos de esos sobran al librar una figura. */
 const encima = alto => Math.sqrt(2 * (CIMA - alto) / SALTO.sube) + Math.sqrt(2 * (CIMA - alto) / SALTO.cae);
 const holgura = (f, v) => f.alta ? 9 : encima(f.alto - COCHE[1]) - (COCHE[2] + f.ancho) / v;
 
-export const tope = ancho => Math.min(17, Math.max(V0 + 1, ancho));   // en pantallas angostas se ve menos camino, así que se corre menos
+// en pantallas angostas se ve menos camino, así que se corre menos
+export const tope = ancho => entre(V0 + 1, ancho, 17);
 
 export function nueva({ ancho = 17, semilla = 1, record = 0 } = {}) {
   return {
-    ancho, sembrado: ancho, semilla, record, vivo: true, t: 0, x: 0, y: 0, v: V0, vy: 0, piso: true, tecla: false, memoria: 0,
+    ancho, sembrado: ancho, semilla, record, vivo: true,
+    t: 0, x: 0, y: 0, v: V0, vy: 0, piso: true, tecla: false, memoria: 0,
     turbo: 0, gracia: 0, replays: 1, carga: 0, huesos: 0, extra: 0, puntos: 0, cien: 100, rompio: false,
     mundo: 0, marco: TRAMO, siembra: V0 * 2.3, pelota: 130, cosas: [], premios: [], choque: null, avisos: [],
   };
 }
-export const copia = g => ({ ...g, cosas: g.cosas.map(o => ({ ...o })), premios: g.premios.map(p => ({ ...p })), choque: null, avisos: [] });
-/* La ventana cambió de tamaño y, con ella, la velocidad: se vuelve a sembrar el camino de adelante, para que se pueda pasar. */
+export const copia = g => ({
+  ...g, cosas: g.cosas.map(o => ({ ...o })), premios: g.premios.map(p => ({ ...p })), choque: null, avisos: [],
+});
+/* La ventana cambió de tamaño y, con ella, la velocidad: se vuelve a sembrar el camino de adelante,
+   para que se pueda pasar. */
 export function ajusta(g, ancho) {
-  g.ancho = ancho; if (Math.abs(tope(ancho) - tope(g.sembrado)) < .5) return;
-  g.sembrado = ancho; g.siembra = g.x + tope(ancho) * 1.6; for (const lista of ["cosas", "premios"]) g[lista] = g[lista].filter(o => o.roto || o.x < g.x);
+  g.ancho = ancho;
+  if (Math.abs(tope(ancho) - tope(g.sembrado)) < .5) return;
+  g.sembrado = ancho;
+  g.siembra = g.x + tope(ancho) * 1.6;
+  for (const lista of ["cosas", "premios"]) g[lista] = g[lista].filter(o => o.roto || o.x < g.x);
 }
 export const salta = g => { g.tecla = true; g.memoria = SALTO.memoria; };
 export const suelta = g => { g.tecla = false; };
 
 /* Un número al azar de 0 a 1. La semilla va dentro de la partida: al regresar el tiempo, lo que sigue es lo mismo. */
 function azar(g) {
-  g.semilla = g.semilla + 0x6D2B79F5 | 0; let n = Math.imul(g.semilla ^ g.semilla >>> 15, 1 | g.semilla);
-  n = n + Math.imul(n ^ n >>> 7, 61 | n) ^ n; return ((n ^ n >>> 14) >>> 0) / 4294967296;
+  g.semilla = g.semilla + 0x6D2B79F5 | 0;
+  let n = Math.imul(g.semilla ^ g.semilla >>> 15, 1 | g.semilla);
+  n = n + Math.imul(n ^ n >>> 7, 61 | n) ^ n;
+  return ((n ^ n >>> 14) >>> 0) / 4294967296;
 }
 
 /* ---------- lo que sale al camino ---------- */
 function elige(g, v) {
-  const caben = FIGURAS.filter(f => f.desde <= g.puntos && holgura(f, v) >= .22); let n = azar(g) * caben.reduce((s, f) => s + f.peso, 0);
+  const caben = FIGURAS.filter(f => f.desde <= g.puntos && holgura(f, v) >= .22);
+  let n = azar(g) * caben.reduce((s, f) => s + f.peso, 0);
   return caben.find(f => (n -= f.peso) < 0) ?? caben[0];
 }
 const lejosDelMarco = (g, x, ancho) => {   // si cae cerca de un marco, se recorre hasta después
-  let m = g.marco; while (x > m + LIBRE.despues) m += TRAMO; return x + ancho > m - LIBRE.antes ? m + LIBRE.despues : x;
+  let m = g.marco;
+  while (x > m + LIBRE.despues) m += TRAMO;
+  return x + ancho > m - LIBRE.antes ? m + LIBRE.despues : x;
 };
-const fila = (g, x, y, n = 5) => { for (let i = 0; i < n; i++) g.premios.push({ tipo: "hueso", x: x + (i - (n - 1) / 2) * .8, y }); };
+const fila = (g, x, y, n = 5) => {
+  for (let i = 0; i < n; i++) g.premios.push({ tipo: "hueso", x: x + (i - (n - 1) / 2) * .8, y });
+};
 function arco(g, x, v) {
-  const conPelota = x > g.pelota; if (conPelota) g.pelota = x + 380;
-  for (let i = -2; i <= 2; i++) g.premios.push({ tipo: conPelota && !i ? "pelota" : "hueso", x: x + v * i * .1, y: altura(SUBIDA + i * .1) + 1 });
+  const conPelota = x > g.pelota;
+  if (conPelota) g.pelota = x + 380;
+  for (let i = -2; i <= 2; i++)
+    g.premios.push({ tipo: conPelota && !i ? "pelota" : "hueso", x: x + v * i * .1, y: altura(SUBIDA + i * .1) + 1 });
 }
 function pon(g, f, x, v) {
   for (const [tipo, dx, y = 0] of f.cosas) {
-    const vx = f.vuela ? 1.2 + azar(g) * 1.2 : 0;   // la paloma viene hacia Benny: se pone más lejos, para que se crucen en su lugar
+    // la paloma viene hacia Benny: se pone más lejos, para que se crucen en su lugar
+    const vx = f.vuela ? 1.2 + azar(g) * 1.2 : 0;
     g.cosas.push({ tipo, x: x + dx + vx * (x - g.x) / v, y, vx });
   }
 }
 function siembra(g) {
-  const v = crucero(g), f = elige(g, v), x = lejosDelMarco(g, g.siembra, f.ancho) + f.ancho / 2, pausa = Math.max(.95, 1.3 - g.puntos / 3000) + azar(g) * .8;
-  pon(g, f, x, v); g.siembra = x + f.ancho / 2 + v * pausa;
-  if (f.alta) { if (azar(g) < .7) fila(g, x, .9); } else if (azar(g) < .5) arco(g, x, v);
+  const v = crucero(g), f = elige(g, v), x = lejosDelMarco(g, g.siembra, f.ancho) + f.ancho / 2;
+  const pausa = Math.max(.95, 1.3 - g.puntos / 3000) + azar(g) * .8;
+  pon(g, f, x, v);
+  g.siembra = x + f.ancho / 2 + v * pausa;
+  if (f.alta) { if (azar(g) < .7) fila(g, x, .9); }
+  else if (azar(g) < .5) arco(g, x, v);
   if (pausa > 1.5) fila(g, x + f.ancho / 2 + v * pausa * .55, .9, 3);
 }
 
 /* ---------- el movimiento ---------- */
-const crucero = g => V0 + (tope(g.ancho) - V0) * (1 - Math.exp(-g.t / 55));   // la velocidad sin turbo
+// la velocidad sin turbo
+const crucero = g => V0 + (tope(g.ancho) - V0) * (1 - Math.exp(-g.t / 55));
 function avanza(g, dt) {
-  const turbo = g.turbo > 0; g.t += dt; g.memoria -= dt; g.gracia = Math.max(0, g.gracia - dt); g.turbo = Math.max(0, g.turbo - dt);
+  const turbo = g.turbo > 0;
+  g.t += dt;
+  g.memoria -= dt;
+  g.gracia = Math.max(0, g.gracia - dt);
+  g.turbo = Math.max(0, g.turbo - dt);
   if (turbo && !g.turbo) { g.gracia = GRACIA; g.avisos.push("turbo-fin"); }
-  g.v += (crucero(g) * (g.turbo > .6 ? 1.3 : 1) - g.v) * Math.min(1, dt * 5); g.x += g.v * dt;
+  g.v += (crucero(g) * (g.turbo > .6 ? 1.3 : 1) - g.v) * Math.min(1, dt * 5);
+  g.x += g.v * dt;
 }
 const cae = g => g.vy <= 0 ? SALTO.cae : g.tecla ? SALTO.sube : SALTO.corta;
 function brinca(g, dt) {
-  if (g.piso && g.memoria > 0) { Object.assign(g, { vy: SALTO.impulso, piso: false, memoria: 0 }); g.avisos.push("salto"); }
+  if (g.piso && g.memoria > 0) {
+    Object.assign(g, { vy: SALTO.impulso, piso: false, memoria: 0 });
+    g.avisos.push("salto");
+  }
   if (g.piso) return;
-  const a = cae(g); g.y += g.vy * dt - a * dt * dt / 2; g.vy -= a * dt;
+  const a = cae(g);
+  g.y += g.vy * dt - a * dt * dt / 2;
+  g.vy -= a * dt;
   if (g.y <= 0) { Object.assign(g, { y: 0, vy: 0, piso: true }); g.avisos.push("cae"); }
 }
-function cruza(g) { if (g.x < g.marco) return; g.mundo = (g.mundo + 1) % MUNDOS; g.marco += TRAMO; g.avisos.push("mundo"); }
+function cruza(g) {
+  if (g.x < g.marco) return;
+  g.mundo = (g.mundo + 1) % MUNDOS;
+  g.marco += TRAMO;
+  g.avisos.push("mundo");
+}
 
 /* ---------- lo que se toca ---------- */
-const seTocan = (g, [x, y, ancho, alto], o, [w, h]) => g.x + x < o.x + w / 2 && g.x + x + ancho > o.x - w / 2 && g.y + y < o.y + h && g.y + y + alto > o.y;
+const seTocan = (g, [x, y, ancho, alto], o, [w, h]) => g.x + x < o.x + w / 2 && g.x + x + ancho > o.x - w / 2
+  && g.y + y < o.y + h && g.y + y + alto > o.y;
 const toca = (g, o) => [COCHE, BENNY].some(c => seTocan(g, c, o, CAJAS[o.tipo]));
-const rompe = (g, o, aviso, vx, vy) => { Object.assign(o, { roto: true, t: 0, vx, vy }); g.extra += PUNTOS[aviso]; g.avisos.push(aviso); };
+const rompe = (g, o, aviso, vx, vy) => {
+  Object.assign(o, { roto: true, t: 0, vx, vy });
+  g.extra += PUNTOS[aviso];
+  g.avisos.push(aviso);
+};
 function vuela(o, dt) { o.t += dt; o.x += o.vx * dt; o.y += o.vy * dt; o.vy -= 32 * dt; }
 const cayoEncima = (g, o) => o.tipo === "paloma" && g.vy < 0 && g.y > o.y + CAJAS.paloma[1] * .3;
 function golpea(g, o) {
@@ -117,23 +169,37 @@ function golpea(g, o) {
 function choca(g, dt) {
   for (const o of g.cosas) {
     if (o.roto) { vuela(o, dt); continue; }
-    o.x -= o.vx * dt; if (toca(g, o)) golpea(g, o);
+    o.x -= o.vx * dt;
+    if (toca(g, o)) golpea(g, o);
     if (!g.vivo) return;
   }
 }
 function guarda(g) {   // un hueso a la carga; cuando se llena, da un replay
-  g.huesos++; if (g.replays === REPLAYS || ++g.carga < HUESOS) return;
-  g.carga = 0; g.replays++; g.avisos.push("carga");
+  g.huesos++;
+  if (g.replays === REPLAYS || ++g.carga < HUESOS) return;
+  g.carga = 0;
+  g.replays++;
+  g.avisos.push("carga");
 }
-function jala(g, p, dt) { const dx = g.x - p.x, dy = g.y + 1 - p.y; if (Math.abs(dx) < 5) { p.x += dx * dt * 9; p.y += dy * dt * 9; } }
+function jala(g, p, dt) {
+  const dx = g.x - p.x, dy = g.y + 1 - p.y;
+  if (Math.abs(dx) < 5) { p.x += dx * dt * 9; p.y += dy * dt * 9; }
+}
 function recoge(g, dt) {
   for (const p of g.premios) {
     if (g.turbo > 0) jala(g, p, dt);
     if (!seTocan(g, ALCANCE, p, [.4, .4])) continue;
-    p.fuera = true; g.avisos.push(p.tipo); if (p.tipo === "hueso") guarda(g); else g.turbo = TURBO;
+    p.fuera = true;
+    g.avisos.push(p.tipo);
+    if (p.tipo === "hueso") guarda(g);
+    else g.turbo = TURBO;
   }
 }
-function limpia(g) { const atras = g.x - g.ancho; g.cosas = g.cosas.filter(o => o.x > atras && !(o.roto && o.t > 1.6)); g.premios = g.premios.filter(p => !p.fuera && p.x > atras); }
+function limpia(g) {
+  const atras = g.x - g.ancho;
+  g.cosas = g.cosas.filter(o => o.x > atras && !(o.roto && o.t > 1.6));
+  g.premios = g.premios.filter(p => !p.fuera && p.x > atras);
+}
 function cuenta(g) {
   g.puntos = Math.floor(g.x) + g.huesos * PUNTOS.hueso + g.extra;
   if (g.puntos >= g.cien) { g.cien = Math.floor(g.puntos / 100) * 100 + 100; g.avisos.push("cien"); }
@@ -141,9 +207,18 @@ function cuenta(g) {
 }
 
 function pasito(g, dt) {
-  avanza(g, dt); brinca(g, dt); cruza(g); while (g.siembra < g.x + g.ancho + 2) siembra(g);
-  choca(g, dt); if (!g.vivo) return;
-  recoge(g, dt); limpia(g); cuenta(g);
+  avanza(g, dt);
+  brinca(g, dt);
+  cruza(g);
+  while (g.siembra < g.x + g.ancho + 2) siembra(g);
+  choca(g, dt);
+  if (!g.vivo) return;
+  recoge(g, dt);
+  limpia(g);
+  cuenta(g);
 }
 /* Avanza la partida. Un cuadro muy largo se reparte en pasitos, para no atravesar nada. */
-export function paso(g, dt) { const n = Math.max(1, Math.ceil(dt * 50)); for (let i = 0; i < n && g.vivo; i++) pasito(g, dt / n); }
+export function paso(g, dt) {
+  const n = Math.max(1, Math.ceil(dt * 50));
+  for (let i = 0; i < n && g.vivo; i++) pasito(g, dt / n);
+}

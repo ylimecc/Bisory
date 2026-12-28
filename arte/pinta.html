@@ -1,0 +1,61 @@
+<!-- La abre pinta.py. Pinta piezas de mundo.glsl por partes de 512 x 512: así caben en cualquier tarjeta gráfica. -->
+<canvas id="lienzo"></canvas>
+<script>
+const LADO = 512, VERTICES = `#version 300 es
+in vec2 a;
+void main() { gl_Position = vec4(a, 0, 1); }`;
+const lienzo = document.getElementById("lienzo");
+const g = lienzo.getContext("webgl2",
+  { antialias: false, preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: false });
+const listos = {};   // los programas ya compilados, por pieza y mundo
+let u;               // las variables del que está en uso
+
+lienzo.width = lienzo.height = LADO;
+g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+g.enableVertexAttribArray(0);
+g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+g.viewport(0, 0, LADO, LADO);
+
+function compila(tipo, fuente) {
+  const s = g.createShader(tipo);
+  g.shaderSource(s, fuente);
+  g.compileShader(s);
+  if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s));
+  return s;
+}
+function arma(fuente) {
+  const p = g.createProgram(), variables = {};
+  g.attachShader(p, compila(g.VERTEX_SHADER, VERTICES));
+  g.attachShader(p, compila(g.FRAGMENT_SHADER, fuente));
+  g.linkProgram(p);
+  if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p));
+  for (const n of ["R", "ESQ", "CORRE", "MPP", "PER", "GIRO", "NS"]) variables[n] = g.getUniformLocation(p, n);
+  return { p, variables };
+}
+function programa(clave, fuente) {
+  const { p, variables } = listos[clave] ??= arma(fuente);
+  g.useProgram(p);
+  u = variables;
+}
+/* La imagen completa, de arriba abajo, en base64. */
+function imagen(w, h, x0, y0, mpp, per, giro, ns) {
+  const todo = new Uint8Array(w * h * 4), parte = new Uint8Array(LADO * LADO * 4);
+  g.uniform2f(u.R, w, h);
+  g.uniform2f(u.ESQ, x0, y0);
+  g.uniform1f(u.MPP, mpp);
+  g.uniform1f(u.PER, per);
+  g.uniform1f(u.GIRO, giro);
+  g.uniform1i(u.NS, ns);
+  for (let y = 0; y < h; y += LADO) for (let x = 0; x < w; x += LADO) {
+    const a = Math.min(LADO, w - x), e = Math.min(LADO, h - y);
+    g.uniform2f(u.CORRE, x, y);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    g.readPixels(0, 0, a, e, g.RGBA, g.UNSIGNED_BYTE, parte);
+    for (let j = 0; j < e; j++) todo.set(parte.subarray(j * a * 4, (j + 1) * a * 4), ((h - 1 - y - j) * w + x) * 4);
+  }
+  let texto = "";
+  for (let i = 0; i < todo.length; i += 32768) texto += String.fromCharCode(...todo.subarray(i, i + 32768));
+  return btoa(texto);
+}
+</script>

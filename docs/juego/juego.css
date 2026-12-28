@@ -1,88 +1,165 @@
 /* Lo que va encima del juego. Los tamaños salen del ancho de la caja, no de la ventana: el mismo juego vive en la portada y en la 404. */
-.juego{position:relative;overflow:hidden;isolation:isolate;container-type:size;background:#8cc6ff;color:var(--crema);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.juego>canvas{position:absolute;inset:0;width:100%;height:100%}
-.juego[data-modo=tuyo]{touch-action:none;cursor:pointer}
-.juego[data-modo=solo] .j-capa{display:none}
-.juego:focus{outline:none}
-.j-capa{position:absolute;inset:0;pointer-events:none}
-.j-capa button{pointer-events:auto;cursor:pointer}
-.j-capa svg{width:1em;height:1em}
+.juego {
+  position: relative; overflow: hidden; isolation: isolate; container-type: size; background: #8cc6ff;
+  color: var(--crema); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.juego>canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.juego[data-modo=tuyo] { touch-action: none; cursor: pointer; }
+.juego[data-modo=solo] .j-capa { display: none; }
+.juego:focus { outline: none; }
+.j-capa { position: absolute; inset: 0; pointer-events: none; }
+.j-capa button { pointer-events: auto; cursor: pointer; }
+.j-capa svg { width: 1em; height: 1em; }
 
 /* arriba: replays y huesos a la izquierda, puntos y botones a la derecha */
-.j-carga{position:absolute;left:20px;top:20px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:9px 14px;padding:11px 16px 12px 13px;border-radius:20px}
-.j-carga .etiqueta{padding:0 12px;border-radius:8px;font-size:20px;line-height:31px}
-.j-replays{display:flex;gap:7px}
-.j-replays i{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 0 0 2.5px rgba(160,190,225,.5);transition:background .2s,scale .5s var(--resorte)}
-.j-replays .va{background:var(--celeste-claro);box-shadow:none;scale:1.1}
-.j-huesos{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
-.j-huesos i{height:7px;border-radius:2px;background:rgba(160,190,225,.28);transition:background .15s}
-.j-huesos .va{background:var(--oro)}
-.j-puntos{display:flex;align-items:center;gap:12px;height:48px;padding:0 17px;border-radius:16px;font-size:14.5px;font-weight:500;color:#d5deea}
-.j-puntos b{font:800 38px/1 var(--alta);color:var(--crema);font-variant-numeric:tabular-nums}
-.j-puntos span:empty{display:none}
-.j-botones{position:absolute;right:20px;top:20px;display:flex;gap:8px}
-.j-boton{width:48px;height:48px;border:0;border-radius:16px;display:grid;place-items:center;font-size:24px;color:var(--crema)}
-.j-boton:hover{background:rgba(34,48,74,.92)}
-.j-boton[aria-pressed=true] .j-mudo,.j-boton[aria-pressed=false] .j-ondas{display:none}
-.j-dos{stroke-width:3.6}.j-uno{fill:currentColor;stroke:none}
-.juego:not([data-salida]) [data-j=salir]{display:none}
-.juego:not([data-estado=pausa]) .j-uno,.juego[data-estado=pausa] .j-dos{display:none}
-.juego:is([data-estado=lista],[data-estado=fin]) :is([data-j=para],.j-puntos,.j-carga){display:none}
+.j-carga {
+  position: absolute; left: 20px; top: 20px; display: grid; grid-template-columns: auto 1fr; align-items: center;
+  gap: 9px 14px; padding: 11px 16px 12px 13px; border-radius: 20px;
+}
+.j-carga .etiqueta { padding: 0 12px; border-radius: 8px; font-size: 20px; line-height: 31px; }
+.j-replays { display: flex; gap: 7px; }
+.j-replays i {
+  width: 15px; height: 15px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px rgba(160,190,225,.5);
+  transition: background .2s,scale .5s var(--resorte);
+}
+.j-replays .va { background: var(--celeste-claro); box-shadow: none; scale: 1.1; }
+.j-huesos { grid-column: 1/-1; display: grid; grid-template-columns: repeat(12,1fr); gap: 3px; }
+.j-huesos i { height: 7px; border-radius: 2px; background: rgba(160,190,225,.28); transition: background .15s; }
+.j-huesos .va { background: var(--oro); }
+.j-puntos {
+  display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 17px; border-radius: 16px;
+  font-size: 14.5px; font-weight: 500; color: #d5deea;
+}
+.j-puntos b { font: 800 38px/1 var(--alta); color: var(--crema); font-variant-numeric: tabular-nums; }
+.j-puntos span:empty { display: none; }
+.j-botones { position: absolute; right: 20px; top: 20px; display: flex; gap: 8px; }
+.j-boton {
+  width: 48px; height: 48px; border: 0; border-radius: 16px; display: grid; place-items: center; font-size: 24px;
+  color: var(--crema);
+}
+.j-boton:hover { background: rgba(34,48,74,.92); }
+.j-boton[aria-pressed=true] .j-mudo,.j-boton[aria-pressed=false] .j-ondas { display: none; }
+.j-dos { stroke-width: 3.6; }
+.j-uno { fill: currentColor; stroke: none; }
+.juego:not([data-salida]) [data-j=salir] { display: none; }
+.juego:not([data-estado=pausa]) .j-uno,.juego[data-estado=pausa] .j-dos { display: none; }
+.juego:is([data-estado=lista],[data-estado=fin]) :is([data-j=para],.j-puntos,.j-carga) { display: none; }
 
 /* letreros */
-.j-letrero{position:absolute;left:0;right:0;top:25%;text-align:center;font:800 clamp(52px,9cqw,112px)/1 var(--alta);text-transform:uppercase;text-shadow:0 4px 0 rgba(4,12,26,.42),0 0 50px rgba(4,12,26,.4);opacity:0}
-.j-letrero.va{animation:j-llega 1.7s both}
-.j-celeste{color:#b9f0ff}.j-dorado{color:#ffe08a}
-@keyframes j-llega{0%{opacity:0;translate:60px 0;skew:-12deg}14%{opacity:1;translate:0 0;skew:0deg}76%{opacity:1;translate:0 0}100%{opacity:0;translate:-46px 0}}
-.j-turbo{position:absolute;left:50%;top:20px;display:flex;align-items:center;gap:12px;translate:-50% -80px;transition:translate .5s var(--resorte)}
-.j-turbo.va{translate:-50% 0}
-.j-turbo .etiqueta{background:var(--oro);color:#2b1d00}
-.j-turbo i{width:min(20cqw,190px);height:12px;border-radius:6px;background:linear-gradient(var(--oro) 0 0) 0/calc(var(--queda,0)*100%) 100% no-repeat rgba(16,25,38,.74)}
-.j-regresa,.j-repite{position:absolute;left:50%;opacity:0}
-.j-regresa{top:26%;padding:0 26px;border-radius:15px;font-size:clamp(46px,7cqw,84px);line-height:1.34;translate:-50%}
-.juego[data-estado=regresa] .j-regresa{opacity:1}
-.juego[data-estado=regresa] .j-regresa svg{fill:currentColor;animation:j-atras .42s ease-in-out infinite alternate}
-@keyframes j-atras{from{translate:4px 0}to{translate:-6px 0}}
-.j-repite{left:20px;bottom:20px}
-.juego[data-estado=fin] .j-repite{opacity:1}
+.j-letrero {
+  position: absolute; left: 0; right: 0; top: 25%; text-align: center; font: 800 clamp(52px,9cqw,112px)/1 var(--alta);
+  text-transform: uppercase; text-shadow: 0 4px 0 rgba(4,12,26,.42),0 0 50px rgba(4,12,26,.4); opacity: 0;
+}
+.j-letrero.va { animation: j-llega 1.7s both; }
+.j-celeste { color: #b9f0ff; }
+.j-dorado { color: #ffe08a; }
+@keyframes j-llega {
+  0% { opacity: 0; translate: 60px 0; skew: -12deg; }
+  14% { opacity: 1; translate: 0 0; skew: 0deg; }
+  76% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: -46px 0; }
+}
+.j-turbo {
+  position: absolute; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; translate: -50% -80px;
+  transition: translate .5s var(--resorte);
+}
+.j-turbo.va { translate: -50% 0; }
+.j-turbo .etiqueta { background: var(--oro); color: #2b1d00; }
+.j-turbo i {
+  width: min(20cqw,190px); height: 12px; border-radius: 6px;
+  background: linear-gradient(var(--oro) 0 0) 0/calc(var(--queda,0)*100%) 100% no-repeat rgba(16,25,38,.74);
+}
+.j-regresa,.j-repite { position: absolute; left: 50%; opacity: 0; }
+.j-regresa {
+  top: 26%; padding: 0 26px; border-radius: 15px; font-size: clamp(46px,7cqw,84px); line-height: 1.34;
+  translate: -50%;
+}
+.juego[data-estado=regresa] .j-regresa { opacity: 1; }
+.juego[data-estado=regresa] .j-regresa svg {
+  fill: currentColor; animation: j-atras .42s ease-in-out infinite alternate;
+}
+@keyframes j-atras { from { translate: 4px 0; } to { translate: -6px 0; } }
+.j-repite { left: 20px; bottom: 20px; }
+.juego[data-estado=fin] .j-repite { opacity: 1; }
 
 /* tarjetas: Benny queda siempre a la vista, a la izquierda */
-.j-tarjeta{position:absolute;right:max(28px,7cqw);top:50%;width:min(420px,46cqw);padding:30px 32px 28px;border-radius:34px;translate:0 -50%;animation:j-sube .5s var(--resorte);display:none}
-@keyframes j-sube{from{opacity:0;translate:0 calc(-50% + 26px)}}
-.juego[data-estado=lista] .j-inicio,.juego[data-estado=pausa] .j-alto,.juego[data-estado=fin] .j-final{display:block}
-.juego:is([data-estado=lista],[data-estado=pausa],[data-estado=fin]) :is(.j-turbo,.j-letrero){visibility:hidden}
-.j-tarjeta h2{font-size:clamp(36px,5cqw,56px);line-height:.94}
-.j-tarjeta p{margin-top:12px;font-size:16px;line-height:1.45;text-wrap:pretty}
-.j-accion{margin-top:20px;height:54px;padding:0 30px;border:0;border-radius:18px;background:linear-gradient(#43c1e3,#2cacd1);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 14px 26px -14px rgba(51,181,217,.8);color:var(--tinta);font-weight:600;font-size:19px;transition:filter .2s,scale .4s var(--resorte)}
-.j-accion:hover{filter:brightness(1.08)}.j-accion:active,.j-boton:active{scale:.95}
-.j-tarjeta .j-pista{margin-top:16px;font-size:14.5px;color:#c3cede}
-.j-tarjeta .j-total{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;font-weight:500}
-.j-total b{font:800 clamp(56px,8cqw,88px)/.9 var(--alta);font-variant-numeric:tabular-nums}
-.j-dedo{display:none}
-@media (hover:none) and (pointer:coarse){.j-teclas{display:none}.j-dedo{display:inline}}
-
-@container (max-width:720px){
-  .j-carga{left:12px;top:12px;padding:9px 13px 10px 10px;border-radius:17px;gap:7px 11px}.j-carga .etiqueta{padding:0 9px;font-size:17px;line-height:27px}.j-replays i{width:12px;height:12px}.j-replays{gap:6px}
-  .j-botones{right:12px;top:12px;gap:6px}.j-boton{width:44px;height:44px;border-radius:15px;font-size:22px}
-  .j-puntos{position:absolute;right:0;top:50px;height:44px;padding:0 14px;border-radius:15px;font-size:13.5px;white-space:nowrap}.j-puntos b{font-size:32px}
-  .j-turbo{top:78px;left:12px;translate:0 -170px}.j-turbo.va{translate:0 0}.j-turbo .etiqueta{padding:0 9px;font-size:17px;line-height:27px}.j-turbo i{width:26cqw}
-  .j-repite{left:12px;bottom:12px;padding:0 10px;font-size:17px;line-height:28px}
-  .j-tarjeta{left:14px;right:14px;top:70px;width:auto;padding:22px 22px 20px;border-radius:28px;translate:0 0}
-  @keyframes j-sube{from{opacity:0;translate:0 26px}}
+.j-tarjeta {
+  position: absolute; right: max(28px,7cqw); top: 50%; width: min(420px,46cqw); padding: 30px 32px 28px;
+  border-radius: 34px; translate: 0 -50%; animation: j-sube .5s var(--resorte); display: none;
 }
-@container (max-width:350px){.juego[data-salida] [data-j=para]{display:none}}
+@keyframes j-sube { from { opacity: 0; translate: 0 calc(-50% + 26px); } }
+.juego[data-estado=lista] .j-inicio,.juego[data-estado=pausa] .j-alto,.juego[data-estado=fin] .j-final {
+  display: block;
+}
+.juego:is([data-estado=lista],[data-estado=pausa],[data-estado=fin]) :is(.j-turbo,.j-letrero) { visibility: hidden; }
+.j-tarjeta h2 { font-size: clamp(36px,5cqw,56px); line-height: .94; }
+.j-tarjeta p { margin-top: 12px; font-size: 16px; line-height: 1.45; text-wrap: pretty; }
+.j-accion {
+  margin-top: 20px; height: 54px; padding: 0 30px; border: 0; border-radius: 18px;
+  background: linear-gradient(#43c1e3,#2cacd1);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.5),0 14px 26px -14px rgba(51,181,217,.8); color: var(--tinta);
+  font-weight: 600; font-size: 19px; transition: filter .2s,scale .4s var(--resorte);
+}
+.j-accion:hover { filter: brightness(1.08); }
+.j-accion:active,.j-boton:active { scale: .95; }
+.j-tarjeta .j-pista { margin-top: 16px; font-size: 14.5px; color: #c3cede; }
+.j-tarjeta .j-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; font-weight: 500; }
+.j-total b { font: 800 clamp(56px,8cqw,88px)/.9 var(--alta); font-variant-numeric: tabular-nums; }
+.j-dedo { display: none; }
+@media (hover:none) and (pointer:coarse) {
+  .j-teclas { display: none; }
+  .j-dedo { display: inline; }
+}
+
+@container (max-width:720px) {
+  .j-carga { left: 12px; top: 12px; padding: 9px 13px 10px 10px; border-radius: 17px; gap: 7px 11px; }
+  .j-carga .etiqueta { padding: 0 9px; font-size: 17px; line-height: 27px; }
+  .j-replays i { width: 12px; height: 12px; }
+  .j-replays { gap: 6px; }
+  .j-botones { right: 12px; top: 12px; gap: 6px; }
+  .j-boton { width: 44px; height: 44px; border-radius: 15px; font-size: 22px; }
+  .j-puntos {
+    position: absolute; right: 0; top: 50px; height: 44px; padding: 0 14px; border-radius: 15px; font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .j-puntos b { font-size: 32px; }
+  .j-turbo { top: 78px; left: 12px; translate: 0 -170px; }
+  .j-turbo.va { translate: 0 0; }
+  .j-turbo .etiqueta { padding: 0 9px; font-size: 17px; line-height: 27px; }
+  .j-turbo i { width: 26cqw; }
+  .j-repite { left: 12px; bottom: 12px; padding: 0 10px; font-size: 17px; line-height: 28px; }
+  .j-tarjeta {
+    left: 14px; right: 14px; top: 70px; width: auto; padding: 22px 22px 20px; border-radius: 28px; translate: 0 0;
+  }
+  @keyframes j-sube { from { opacity: 0; translate: 0 26px; } }
+}
+@container (max-width:350px) { .juego[data-salida] [data-j=para] { display: none; } }
 /* en una caja baja y angosta, la tarjeta se encoge para no taparle la cara a Benny */
-@container (max-width:720px) and (max-height:520px){
-  .j-tarjeta{top:64px;padding:16px 20px 15px}.j-tarjeta h2{font-size:34px}.j-tarjeta p{margin-top:8px;font-size:15.5px;line-height:1.4}.j-accion{height:48px;margin-top:14px}.j-tarjeta .j-pista{margin-top:11px;font-size:14px}
+@container (max-width:720px) and (max-height:520px) {
+  .j-tarjeta { top: 64px; padding: 16px 20px 15px; }
+  .j-tarjeta h2 { font-size: 34px; }
+  .j-tarjeta p { margin-top: 8px; font-size: 15.5px; line-height: 1.4; }
+  .j-accion { height: 48px; margin-top: 14px; }
+  .j-tarjeta .j-pista { margin-top: 11px; font-size: 14px; }
 }
 /* celular chico de pie: cabe solo lo indispensable, a la izquierda del botón de sonido */
-@container (max-width:500px) and (max-height:430px){
-  .j-tarjeta{left:12px;right:68px;top:12px;padding:13px 17px 14px;border-radius:24px}.j-alto{top:74px}
-  .j-tarjeta h2{font-size:30px}.j-inicio p:not(.j-pista),.j-final .j-pista{display:none}.j-accion{height:44px;margin-top:11px;font-size:17px}
-  .j-final h2{font-size:26px}.j-final p{font-size:14.5px}.j-tarjeta .j-total{gap:0 9px}.j-total b{font-size:38px}
+@container (max-width:500px) and (max-height:430px) {
+  .j-tarjeta { left: 12px; right: 68px; top: 12px; padding: 13px 17px 14px; border-radius: 24px; }
+  .j-alto { top: 74px; }
+  .j-tarjeta h2 { font-size: 30px; }
+  .j-inicio p:not(.j-pista),.j-final .j-pista { display: none; }
+  .j-accion { height: 44px; margin-top: 11px; font-size: 17px; }
+  .j-final h2 { font-size: 26px; }
+  .j-final p { font-size: 14.5px; }
+  .j-tarjeta .j-total { gap: 0 9px; }
+  .j-total b { font-size: 38px; }
 }
 /* celular acostado: hay poco alto */
-@container (max-height:400px) and (min-width:501px){
-  .j-tarjeta{padding:16px 22px;border-radius:26px;width:min(400px,52cqw)}.j-tarjeta p{margin-top:7px;font-size:14.5px;line-height:1.35}.j-tarjeta .j-pista{margin-top:9px;font-size:13.5px}
-  .j-tarjeta h2{font-size:34px}.j-total b{font-size:50px}.j-accion{margin-top:11px;height:46px;font-size:17px}
+@container (max-height:400px) and (min-width:501px) {
+  .j-tarjeta { padding: 16px 22px; border-radius: 26px; width: min(400px,52cqw); }
+  .j-tarjeta p { margin-top: 7px; font-size: 14.5px; line-height: 1.35; }
+  .j-tarjeta .j-pista { margin-top: 9px; font-size: 13.5px; }
+  .j-tarjeta h2 { font-size: 34px; }
+  .j-total b { font-size: 50px; }
+  .j-accion { margin-top: 11px; height: 46px; font-size: 17px; }
 }

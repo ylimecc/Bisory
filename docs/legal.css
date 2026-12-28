@@ -1,20 +1,29 @@
 /* Privacidad y términos: el título se queda a la izquierda mientras lees. Colores, letras y encabezado: base.css. */
-article{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 60px;padding:74px max(24px,calc(50vw - var(--ancho)/2)) 0}
-.titulo{position:sticky;top:44px;align-self:start}
-h1{font-size:clamp(50px,7vw,100px);line-height:.94;letter-spacing:-.006em}
-.titulo p{margin-top:20px;font-size:16px}
-.texto{max-width:700px;text-wrap:pretty}
-.resumen{padding:26px 30px;border-radius:30px;color:var(--crema);font-size:19px;line-height:1.5}
-h2{margin:52px 0 14px;font-size:34px;line-height:1;letter-spacing:.004em}
-.texto p+p{margin-top:14px}
-.texto ul{display:grid;gap:14px;list-style:none}
-.texto li{position:relative;padding-left:24px}
-.texto li::before{content:"";position:absolute;left:0;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--celeste)}
-.texto code{-webkit-box-decoration-break:clone;box-decoration-break:clone;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
-@media (max-width:900px){
-  article{display:block;padding:48px 20px 0}
-  .titulo{position:static}
-  .texto{max-width:none;margin-top:34px}
-  .resumen{padding:22px 22px;border-radius:26px;font-size:18px}
-  h2{margin-top:44px;font-size:31px}
+article {
+  display: grid; grid-template-columns: minmax(0,5fr) minmax(0,7fr); gap: 0 60px;
+  padding: 74px max(24px,calc(50vw - var(--ancho)/2)) 0;
+}
+.titulo { position: sticky; top: 44px; align-self: start; }
+h1 { font-size: clamp(50px,7vw,100px); line-height: .94; letter-spacing: -.006em; }
+.titulo p { margin-top: 20px; font-size: 16px; }
+.texto { max-width: 700px; text-wrap: pretty; }
+.resumen { padding: 26px 30px; border-radius: 30px; color: var(--crema); font-size: 19px; line-height: 1.5; }
+h2 { margin: 52px 0 14px; font-size: 34px; line-height: 1; letter-spacing: .004em; }
+.texto p+p { margin-top: 14px; }
+.texto ul { display: grid; gap: 14px; list-style: none; }
+.texto li { position: relative; padding-left: 24px; }
+.texto li::before {
+  content: ""; position: absolute; left: 0; top: .55em; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--celeste);
+}
+.texto code {
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; white-space: normal; overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+@media (max-width:900px) {
+  article { display: block; padding: 48px 20px 0; }
+  .titulo { position: static; }
+  .texto { max-width: none; margin-top: 34px; }
+  .resumen { padding: 22px 22px; border-radius: 26px; font-size: 18px; }
+  h2 { margin-top: 44px; font-size: 31px; }
 }
