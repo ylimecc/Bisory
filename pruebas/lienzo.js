@@ -47,6 +47,15 @@ const retrato = (p, vista = {}, { dt = 0, estado = "corre" } = {}) => {
 const medio = d => [d.x + d.ancho / 2, d.y + d.alto / 2];
 // hasta dónde llega, sin huecos desde la orilla izquierda, lo que pintan estos dibujos
 const alcanza = L => L.toSorted((a, b) => a.x - b.x).reduce((n, d) => d.x <= n ? Math.max(n, d.x + d.ancho) : n, 0);
+/* Una sombra: renglones pegados, centrados, y el de abajo más corto. */
+const redonda = L => {
+  const filas = L.toSorted((a, b) => a.y - b.y);
+  for (const [i, t] of filas.entries()) if (i){
+    assert.equal(t.y, filas[i - 1].y + filas[i - 1].alto, "sin huecos ni encimarse");
+    assert.equal(medio(t)[0], medio(filas[0])[0], "centrada");
+  }
+  assert.ok(filas.at(-1).ancho < filas.at(-2).ancho, "redonda");
+};
 // ancho y alto de la caja, y pixeles de la pantalla por cada uno de la página
 const PANTALLAS = [[1440, 610, 2], [1000, 560, 1], [768, 700, 2], [390, 560, 3], [844, 340, 3], [320, 420, 1],
   [600, 900, 2], [360, 740, 3], [2400, 1200, 1.25]];
@@ -55,4 +64,4 @@ const enCada = async (f, abrir = empieza) => {
     await f(await abrir({ ancho, alto, densidad }), `${ancho}×${alto} a ${densidad}`, { ancho, alto, densidad });
 };
 
-module.exports = { HOJAS, piezas, trazos, benny, cuadro, retrato, medio, alcanza, enCada };
+module.exports = { HOJAS, piezas, trazos, benny, cuadro, retrato, medio, alcanza, redonda, enCada };

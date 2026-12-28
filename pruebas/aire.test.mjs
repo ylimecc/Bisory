@@ -19,7 +19,11 @@ const mira = (mundo, { tiempo = 5, camara = 0, ...v } = {}) => {
   assert.equal(c.globalAlpha, 1, "no apaga lo que sigue");
   return cosas;
 };
-const pixeles = L => new Set(L.flatMap(q => [...Array(q.w * q.h).keys()].map(i => `${q.x + i % q.w},${q.y + (i / q.w | 0)}`)));
+const pixeles = L => {
+  const todos = new Set();
+  for (const { x, y, w, h } of L) for (let i = 0; i < w * h; i++) todos.add(`${x + i % w},${y + (i / w | 0)}`);
+  return todos;
+};
 const caja = L => {
   const [x, y] = [Math.min(...L.map(q => q.x)), Math.min(...L.map(q => q.y))];
   return { x, y, w: Math.max(...L.map(q => q.x + q.w)) - x, h: Math.max(...L.map(q => q.y + q.h)) - y };
@@ -72,8 +76,9 @@ test("la lluvia cae inclinada, en rayitas de una pieza, y salpica donde toca el 
     }
   }
   assert.ok(salpican.size > 20);
-  const L = movio(3, { tiempo: 5 }, { tiempo: 5.05 }), claras = L.filter(q => q.L[0].alfa > .44), tenues = L.filter(q => q.L[0].alfa <= .44);
-  assert.ok(promedio(claras.map(q => q.dy)) > promedio(tenues.map(q => q.dy)) + 1.5, "la de cerca es más clara y más rápida");
+  const L = movio(3, { tiempo: 5 }, { tiempo: 5.05 });
+  const [tenues, claras] = [false, true].map(clara => promedio(L.filter(q => q.L[0].alfa > .44 === clara).map(q => q.dy)));
+  assert.ok(claras > tenues + 1.5, "la de cerca es más clara y más rápida");
   assert.ok(L.every(q => q.dy > 15 && q.dy < 27), "cae aprisa");
 });
 
@@ -125,7 +130,7 @@ test("todo aparece y desaparece fuera de la pantalla, y la llena pareja, del anc
       const parte = L.filter(v => v >= i / 5 && v < (i + 1) / 5).length / L.length;
       assert.ok(parte > .13 && parte < .27, `${tipo} en ${ancho}×${alto}: ${Math.round(parte * 100)} % en un quinto`);
     }
-    assert.ok(Math.abs(a0(mundo, v) - a0(mundo, { ...v, ancho: ancho * 2 }) / 2) <= 1, "el doble de ancho, el doble de cosas");
+    const [n, doble] = [ancho, ancho * 2].map(ancho => mira(mundo, { ...v, ancho }).length);
+    assert.ok(Math.abs(n - doble / 2) <= 1, "el doble de ancho, el doble de cosas");
   }
 });
-const a0 = (mundo, v) => mira(mundo, v).length;

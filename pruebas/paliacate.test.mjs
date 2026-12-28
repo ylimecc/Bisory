@@ -37,7 +37,8 @@ function ondea(viento){
 const extremos = L => [Math.min(...L), Math.max(...L)],
   media = L => L.reduce((a, b) => a + b) / L.length;
 // la segunda punta va encima, así que siempre se ve entera: sus pixeles en una columna, y hasta dónde llega sin cortarse
-const ALTURAS = Array.from({ length: 60 }, (_, i) => i - 45), columna = (c, x) => ALTURAS.filter(y => ROJOS.indexOf(c.en(x, y)) > 1);
+const ALTURAS = Array.from({ length: 60 }, (_, i) => i - 45);
+const columna = (c, x) => ALTURAS.filter(y => ROJOS.indexOf(c.en(x, y)) > 1);
 const fin = c => {
   let x = 0;
   while (columna(c, x - 1).length) x--;

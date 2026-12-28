@@ -138,7 +138,8 @@ test("al cruzar el portal se ven los dos mundos, cada uno de su lado, y Benny pa
     assert.ok(luz.size * 3 >= alto, `${donde}: con su orilla de luz, de arriba abajo`);
     for (const [y, L] of luz){
       const [a, b, c] = L.toSorted((a, b) => a.x - b.x);
-      assert.deepEqual([L.length, a.color, c.color, b.x, c.x], [3, "#33b5d9", "#f2503f", a.x + a.ancho, b.x + b.ancho], `en ${y}`);
+      assert.deepEqual([L.length, a.color, c.color], [3, "#33b5d9", "#f2503f"], `en ${y}`);
+      assert.deepEqual([b.x, c.x], [a.x + a.ancho, b.x + b.ancho], "pegadas");
       assert.ok(Math.abs(b.x + 1 - corte) < 6 && [a, b, c].every(t => t.alfa === 1));
     }
     for (const t of chispas){

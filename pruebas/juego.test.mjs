@@ -39,7 +39,8 @@ const pico = (g, seg, opciones) => {
 /* ---------- la salida ---------- */
 test("se empieza en el camino, con un replay y lo demás en cero; nadie brinca sin que lo pidan", () => {
   const g = R.nueva();
-  for (const n of ["t", "x", "y", "vy", "turbo", "gracia", "carga", "huesos", "extra", "puntos", "mundo"]) assert.equal(g[n], 0, n);
+  for (const n of ["t", "x", "y", "vy", "turbo", "gracia", "carga", "huesos", "extra", "puntos", "mundo"])
+    assert.equal(g[n], 0, n);
   assert.deepEqual([g.vivo, g.piso, g.replays], [true, true, 1]);
   assert.equal(pico(g, 1), 0);
 });
