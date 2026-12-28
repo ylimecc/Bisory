@@ -402,21 +402,23 @@ async function corre(raiz, pagina){
 
 /* Qué se ve y qué se lee, según las hojas de estilo de la página. */
 function vista(raiz, reglas){
-  const conDisplay = reglas.filter(r => r.d.display && !r.medio);
-  /* la regla de display que gana, en el nodo y en todos los que lo contienen */
+  const con = {};   // las reglas que declaran cada propiedad
+  /* el valor que gana en este nodo, sin contar las reglas de @media */
+  const estilo = (n, prop) => (con[prop] ??= reglas.filter(r => prop in r.d && !r.medio))
+    .flatMap(r => r.sel.filter(s => coincide(n, s)).map(s => ({ v: r.d[prop], p: peso(s) })))
+    .reduce((a, b) => b.p >= a.p ? b : a, { p: -1 }).v;
+  /* que ni él ni lo que lo contiene esté escondido */
   const seVe = n => {
     if (!n.tag || n.tag === "documento") return true;
     if ("hidden" in n.atributos || /^(script|style|head)$/.test(n.tag)) return false;
-    const manda = conDisplay.flatMap(r => r.sel.filter(s => coincide(n, s)).map(s => ({ d: r.d.display, p: peso(s) })))
-      .reduce((a, b) => b.p >= a.p ? b : a, { d: "", p: -1 });
-    return manda.d !== "none" && seVe(n.padre ?? raiz);
+    return estilo(n, "display") !== "none" && seVe(n.padre ?? raiz);
   };
   /* un renglón por bloque, sin lo que está escondido */
   const texto = (n = raiz.querySelector("body")) => {
     if (!n.tag) return decodificar(n).replace(/\s+/g, " ");
     return seVe(n) ? n.hijos.map(h => texto(h)).join("") + (EN_LINEA.test(n.tag) ? "" : "\n") : "";
   };
-  return { seVe, texto };
+  return { estilo, seVe, texto };
 }
 
 /* Abre una página de docs/ y corre sus guiones. Cada prueba cambia solo lo que le importa de la visita. */
@@ -449,10 +451,10 @@ async function abrir(pagina, {
     .flatMap(n => leerCss(leer(n.href)));
   await corre(raiz, pagina);
 
-  const { seVe, texto } = vista(raiz, reglas), tecleado = () => raiz.activo ?? raiz.querySelector("body");
+  const ve = vista(raiz, reglas), tecleado = () => raiz.activo ?? raiz.querySelector("body");
   const cambia = (tipo, L) => { for (const o of apunta.observadores) if (o.tipo === tipo) o.avisa(L); };
   return {
-    ...apunta, raiz, reglas, almacen, respira, seVe, texto, id: g.document.getElementById,
+    ...apunta, ...ve, raiz, reglas, almacen, respira, id: g.document.getElementById,
     todos: sel => raiz.querySelectorAll(sel),
     uno: sel => raiz.querySelector(sel) ?? assert.fail("no hay " + sel),
     get idioma(){ return raiz.querySelector("html").lang; },
@@ -463,7 +465,7 @@ async function abrir(pagina, {
     /* veces: cuántos clics cuenta el mouse. Con Enter o espacio sobre el botón, el navegador manda 0 */
     clic(n, veces = 1){
       if (typeof n === "string") n = this.uno(n);
-      assert.ok(seVe(n), "nadie puede tocar lo que no se ve");
+      assert.ok(ve.seVe(n), "nadie puede tocar lo que no se ve");
       raiz.activo = n;
       return n.dispara("click", { detail: veces });
     },

@@ -263,7 +263,8 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
 .flota {
   position: absolute; right: 20px; bottom: 20px; width: 76%; aspect-ratio: 16/9; padding: 7px; border-radius: 28px;
   background: var(--marco); box-shadow: inset 0 0 0 2px var(--orilla),0 24px 40px -14px rgba(0,0,0,.8); cursor: grab;
-  touch-action: none; transition: translate .8s var(--resorte),scale .5s var(--resorte);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  transition: translate .8s var(--resorte),scale .5s var(--resorte);
 }
 .flota i {
   display: block; height: 100%; border-radius: 21px; background: url(img/cuadro-nieve.webp) center/cover;

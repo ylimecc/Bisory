@@ -115,12 +115,6 @@ flota.addEventListener("pointerdown", e => {
   flota.setPointerCapture(e.pointerId);
   flota.classList.add("agarrada");
 });
-flota.addEventListener("pointermove", e => {
-  if (!toma) return;
-  const { antes } = toma, dt = Math.max(1, e.timeStamp - antes.timeStamp);
-  Object.assign(toma, { vx: (e.clientX - antes.clientX) / dt, vy: (e.clientY - antes.clientY) / dt, antes: e });
-  mueve(e.clientX - toma.x, e.clientY - toma.y);
-});
 /* La velocidad cuenta: un empujoncito basta para mandarla al otro lado. */
 const suelta = () => {
   if (!toma) return;
@@ -131,5 +125,12 @@ const suelta = () => {
   flota.classList.remove("agarrada");
   mueve(x < izquierda / 2 ? izquierda : 0, arriba < -40 && y < arriba / 2 ? arriba : 0);
 };
+flota.addEventListener("pointermove", e => {
+  if (!toma) return;
+  if (!e.buttons) return suelta();   // la soltaron fuera del navegador
+  const { antes } = toma, dt = Math.max(1, e.timeStamp - antes.timeStamp);
+  Object.assign(toma, { vx: (e.clientX - antes.clientX) / dt, vy: (e.clientY - antes.clientY) / dt, antes: e });
+  mueve(e.clientX - toma.x, e.clientY - toma.y);
+});
 for (const tipo of ["pointerup", "pointercancel"]) flota.addEventListener(tipo, suelta);
 addEventListener("resize", () => mueve(0, 0));

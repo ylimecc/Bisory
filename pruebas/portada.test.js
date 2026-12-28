@@ -193,14 +193,21 @@ test("«Siempre visible»: la chinche pasa la ventana adelante o atrás", async 
   assert.ok(!atras());
 });
 
+test("arrastrar no selecciona el texto de la página: en Firefox, además, la página se iba sola", async () => {
+  const p = await abrir("index.html"), seArrastran = p.todos("*").filter(n => n.oyentes.pointerdown);
+  assert.ok(seArrastran.includes(p.id("flota")) && seArrastran.includes(p.id("juego")));
+  for (const n of seArrastran) for (const prop of ["user-select", "-webkit-user-select"])
+    assert.equal(p.estilo(n, prop), "none", `${prop} en #${n.id}`);
+});
+
 test("«Ventana mini»: sigue al dedo y se acomoda en la esquina más cercana; un empujoncito la manda al otro lado", async () => {
   const p = await abrir("index.html"), flota = p.uno("#flota"), mesa = flota.padre, texto = mesa.querySelector("p");
   Object.assign(mesa, { clientWidth: 400 });
   Object.assign(flota, { offsetWidth: 220, offsetTop: 300 });
   Object.assign(texto, { offsetTop: 80, offsetHeight: 50 });
   let reloj = 0;
-  const dedo = (tipo, x, y, dt = 400) => flota.dispara(tipo,
-    { pointerId: 1, clientX: x, clientY: y, timeStamp: reloj += dt }), lugar = () => flota.style.translate;
+  const dedo = (tipo, x, y, dt = 400, buttons = tipo === "pointerup" ? 0 : 1) => flota.dispara(tipo,
+    { pointerId: 1, clientX: x, clientY: y, buttons, timeStamp: reloj += dt }), lugar = () => flota.style.translate;
   dedo("pointermove", 90, 90);
   dedo("pointerup", 90, 90);
   assert.equal(lugar(), undefined, "sin tocarla no se mueve");
@@ -228,6 +235,10 @@ test("«Ventana mini»: sigue al dedo y se acomoda en la esquina más cercana; u
   p.ventana("resize");
   assert.equal(lugar(), "0px 0px");
   texto.offsetTop = 230;
+  dedo("pointerdown", 100, 100);
+  dedo("pointermove", 90, 100);
+  dedo("pointermove", 10, 10, 400, 0);
+  assert.equal(lugar(), "0px 0px", "si la soltaron fuera del navegador, no se queda pegada al mouse");
   dedo("pointerdown", 300, 300);
   dedo("pointermove", 300, 100);
   dedo("pointerup", 300, 100);
