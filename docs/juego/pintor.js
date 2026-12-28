@@ -61,7 +61,7 @@ export class Pintor {
     this.fino = entero ? 1 : 3;   // si no es entero se pinta al triple y el navegador lo reduce, suave
     // la altura del camino: siempre por encima de lo que tapa
     this.base = this.alto - Math.round(Math.max(entre(44, this.alto * .17, 110), tapa * densidad / k + 10));
-    this.sitio = Math.round(entre(78, this.ancho * .19, 106));             // dónde va Benny
+    this.sitio = Math.round(entre(66, this.ancho * .19, 106));             // dónde va Benny
     Object.assign(this.lienzo, { width: this.ancho * this.fino, height: this.alto * this.fino });
     Object.assign(this.lienzo.style, { width: this.ancho * k / densidad + "px", height: this.alto * k / densidad + "px",
       imageRendering: entero ? "pixelated" : "auto" });
@@ -181,7 +181,7 @@ export class Pintor {
     if (!dibujo.startsWith("sentado")) return;
     for (let i = 0; i < 4; i++) {   // estrellitas alrededor de la cabeza
       const a = t * 3.6 + i * Math.PI / 2;
-      this.#centra("estrella", X + dx + 4 + Math.round(Math.cos(a) * 27), this.piso - 90 + Math.round(Math.sin(a) * 7));
+      this.#centra("estrella", X + dx + 3 + Math.round(Math.cos(a) * 22), this.piso - 77 + Math.round(Math.sin(a) * 7));
     }
   }
   /* Un «!» en la orilla, a la altura del ave que ya viene. */

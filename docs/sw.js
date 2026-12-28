@@ -1,7 +1,7 @@
 /* Sin conexión, cualquier página de Bisory enseña la 404 con el juego de Benny.
    Con conexión, todo se pide siempre a la red: la copia nunca tapa algo más nuevo.
    VERSION sale del contenido de LISTA. Si cambias uno de esos archivos, las pruebas te dicen la nueva. */
-const VERSION = "32a2e0fb72";
+const VERSION = "fef49483e9";
 const DIBUJOS = ["benny", "cosas", "otono", "bambu", "nieve", "ciudad"];
 const MODULOS = [
   "aire", "benny", "cinta", "cuentas", "efectos", "hojas", "juego", "marcador", "mundos", "paisaje", "paliacate",

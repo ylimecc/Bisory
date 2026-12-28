@@ -6,7 +6,7 @@ import { cuadro, modulo } from "./cuentas.js";
 import { Paliacate } from "./paliacate.js";
 
 /* Al chocar brinca hacia atrás y luego se queda sentado, mareado: segundos, y pixeles de brinco y de retroceso. */
-const GOLPE = { dura: .5, brinco: 24, atras: 26 };
+const GOLPE = { dura: .5, brinco: 20, atras: 22 };
 const ESTELA = ["#33b5d9", "#f2503f"];   // con turbo deja siluetas de los colores de Bisory
 
 /* Qué dibujo toca y cuánto se corre y sube, en pixeles. */
@@ -64,10 +64,10 @@ export class Benny {
     c.drawImage(hoja, x - 1, y - 1, w + 2, h + 2, X + izq - 1, Y + arriba - 1, w + 2, h + 2);
   }
   #sombra(c, X, piso) {   // se encoge cuando sube
-    const medio = Math.round(Math.max(18, 47 - this.pose.sube * .24));
+    const medio = Math.round(Math.max(15, 39 - this.pose.sube * .2));
     c.fillStyle = "rgba(20,8,28,.3)";
     for (const [quita, y, alto] of [[3, 1, 1], [0, 2, 2], [4, 4, 1]])
-      c.fillRect(X - 9 - medio + quita, piso + y, (medio - quita) * 2, alto);
+      c.fillRect(X - 8 - medio + quita, piso + y, (medio - quita) * 2, alto);
   }
   /* X, piso: dónde pisa, en la pantalla. */
   pinta(c, X, piso, { mundo, turbo, alfa }) {
@@ -75,7 +75,7 @@ export class Benny {
     this.#sombra(c, x, piso);
     if (turbo) for (let i = 3; i; i--) {
       c.globalAlpha = .6 - i * .15;
-      this.#dibuja(c, this.siluetas[i % 2], x - i * 14, y);
+      this.#dibuja(c, this.siluetas[i % 2], x - i * 12, y);
     }
     c.globalAlpha = alfa;
     const { luz } = MUNDOS[mundo];

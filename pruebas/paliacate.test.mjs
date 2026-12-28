@@ -60,21 +60,21 @@ test("lleva una orilla oscura y otra del color del mundo, de un pixel cada una y
 test("nace en el nudo, engorda hacia atrás y termina angosto, sin cortarse; el brillo empieza lejos del nudo", () => {
   for (const viento of [26, 190, 450]){
     const L = ondea(viento), delgado = x => Math.min(...L.map(c => columna(c, x === "fin" ? fin(c) : x).length));
-    assert.deepEqual([-8, -24, -32, "fin"].map(delgado), [4, 5, 5, 3]);
+    assert.deepEqual([1, -7, -20, -27, "fin"].map(delgado), [3, 4, 4, 4, 3]);
     for (const c of L){
       const rojo = c.de(ROJOS), nudo = extremos(rojo.filter(([x]) => x === 0).map(([, y]) => y));
       assert.ok(nudo[0] <= 0 && nudo[1] === 2 && Math.max(...rojo.map(([x]) => x)) === 1, "pegado al nudo");
-      assert.ok(fin(c) >= -42 && fin(c) <= -37, `mide ${-fin(c)}`);
+      assert.ok(fin(c) >= -36 && fin(c) <= -31, `mide ${-fin(c)}`);
       const brillo = Math.max(...c.de(CLAROS).map(([x]) => x));
-      assert.ok(brillo >= -8 && brillo <= -4, `el brillo empieza en ${brillo}`);
+      assert.ok(brillo >= -7 && brillo <= -4, `el brillo empieza en ${brillo}`);
     }
   }
 });
 
 test("con más viento ondea más alto y siempre al mismo ritmo; sin viento se queda sobre el lomo", () => {
   // qué tan alto llega la punta, a qué altura anda y cuánto se separa de la otra, en pixeles
-  for (const [viento, sube, anda, separa] of [[26, [5, 6], 5.7, [-7, -3]], [190, [-8.5, 5], -2.3, [-14, 10]],
-    [450, [-17, 4.5], -6.9, [-20, 18]]]){
+  for (const [viento, sube, anda, separa] of [[26, [5, 6], 5.6, [-7, -3]], [190, [-7.5, 5], -1.7, [-13, 10]],
+    [450, [-15, 5], -5.6, [-18, 16]]]){
     const L = ondea(viento), Y = L.map(c => media(columna(c, fin(c) + 1))), m = media(Y);
     const otra = L.map(c => c.de(ROJOS.slice(0, 2))).flatMap((q, i) => {
       const x = Math.min(...q.map(v => v[0]));
@@ -101,8 +101,10 @@ test("si Benny cambia de lugar de golpe, el paliacate va con él; si se mueve po
   assert.notEqual(forma(70, -30), antes);
   p.paso(0, 60, -30, 190, 0);
   assert.equal(forma(60, -30), antes, "la tela no se había movido: solo el nudo");
-  p.paso(0, 90, -50, 190, 1);
-  assert.equal(forma(90, -50), antes, "junto con él");
+  p.paso(0, 85, -45, 190, 1);
+  assert.equal(forma(85, -45), antes, "junto con él");
+  p.paso(0, 123, -58, 190, 0);
+  assert.equal(forma(123, -58), antes, "al levantarse y echar a correr, también es de golpe");
 });
 
 test("al correr y saltar va sobre el lomo: nunca asoma por la panza, sea la pantalla de 30 o de 144 cuadros", () => {

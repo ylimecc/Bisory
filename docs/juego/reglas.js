@@ -19,10 +19,10 @@ export const PUNTOS = { hueso: 5, rebote: 15, empuja: 10 };
 
 /* Lo que choca de Benny es más chico que su dibujo, para que nunca se sienta injusto. En el aire no cuenta el hueco
    bajo la panza: solo el tronco y, al caer, las manos. */
-const CABEZA = caja(14, 42, 24, 28), HOCICO = caja(38, 46, 10, 22), CUERPO = caja(-38, 0, 67, 36),
-  TRONCO = caja(-40, 24, 70, 26), MANOS = caja(20, 13, 17, 11);
+const CABEZA = caja(12, 36, 19, 22), HOCICO = caja(31, 39, 9, 17), CUERPO = caja(-31, 0, 55, 30),
+  TRONCO = caja(-33, 20, 58, 21), MANOS = caja(17, 12, 14, 8);
 export const cajas = g => [CABEZA, HOCICO, ...(g.piso ? [CUERPO] : g.vy > 0 ? [TRONCO] : [TRONCO, MANOS])];
-const ALCANCE = caja(-46, -8, 104, 92);                       // dónde se recogen los premios
+const ALCANCE = caja(-38, -8, 86, 78);                        // dónde se recogen los premios
 // ancho y alto de lo que choca
 export const CAJAS = {
   hidrante: caja(22, 38), calabazas: caja(34, 26), farol: caja(22, 44), brotes: caja(30, 32), muneco: caja(24, 44),
@@ -39,7 +39,7 @@ export const AVES = new Set(PAPELES.map(p => p.ave));
 const quien = (papel, mundo) => PAPELES[mundo][papel] ?? papel;
 const mide = papel => [0, 1].map(eje => Math.max(...PAPELES.map((_, mundo) => CAJAS[quien(papel, mundo)][eje])));
 // a qué altura vuelan. La alta deja aire a la vista sobre las orejas: se nota que ahí no se brinca
-const [baja, alta] = caja(20, 98);
+const [baja, alta] = caja(20, 86);
 export const VUELO = { baja, alta };
 
 /* Lo que puede salir al camino: qué papel y a cuántos metros del centro, desde cuántos puntos y qué tan seguido. */

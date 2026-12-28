@@ -26,7 +26,7 @@ NOCHE = "#0a0f18"
 ESCENAS = {
     "otono": dict(mundo=0, y=2.1, vy=2.6, cosas=[["hidrante", .3], ["calabazas", 7]],
                   huesos=[[2, 3.1], [2.9, 3], [3.7, 2.5]]),
-    "bambu": dict(mundo=1, zancada=3, cosas=[["paloma", 3.7, 2.65], ["brotes", 6.4]],
+    "bambu": dict(mundo=1, zancada=3, cosas=[["paloma", 3.7, 2.32], ["brotes", 6.4]],
                   huesos=[[2.4, .9], [3.2, .9], [4, .9]]),
     "nieve": dict(mundo=2, y=1.5, vy=6, cosas=[["muneco", 2.6], ["muneco", 4.2]],
                   huesos=[[2.1, 3], [3, 3.5], [3.9, 3.5], [4.8, 3]]),
