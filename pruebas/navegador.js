@@ -35,10 +35,14 @@ function medidas(archivo){
   return { width: (n & 0x3fff) + 1, height: (n >> 14 & 0x3fff) + 1 };
 }
 
+let nodos = 0;
 class Nodo {
-  // hijos: nodos y textos
   constructor(tag, atributos = {}){
-    Object.assign(this, { tag, atributos, hijos: [], oyentes: {}, style: new Estilo(), animaciones: [] });
+    // al fallar una comparación, Node copia todo lo que alcanza desde el nodo: por sus hijos y su padre era la página
+    // entera, y compararla con otra llegó a pedir 371 GB. Lo que cuelga de él no se enumera; su turno lo distingue
+    const cuelga = { padre: undefined, hijos: [], oyentes: {}, style: new Estilo(), animaciones: [], lienzo: undefined };
+    for (const [k, value] of Object.entries(cuelga)) Object.defineProperty(this, k, { value, writable: true });
+    Object.assign(this, { tag, atributos, turno: ++nodos });
   }
   getAttribute(n){ return this.atributos[n] ?? null; }
   setAttribute(n, v){ this.atributos[n] = String(v); }
