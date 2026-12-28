@@ -9,8 +9,7 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
 
 /* ---------- portada ---------- */
 .portada {
-  padding: 46px max(24px,calc(50vw - var(--ancho)/2)) 0; display: grid; grid-template-columns: minmax(0,1fr) 456px;
-  overflow-x: clip;
+  padding: 46px var(--lado) 0; display: grid; grid-template-columns: minmax(0,1fr) 456px; overflow-x: clip;
 }
 .texto { position: relative; z-index: 1; padding-bottom: 54px; margin-right: -90px; }
 .antes { margin-bottom: 16px; font-weight: 500; }
@@ -145,7 +144,7 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
 .trato li:last-child::before { background: var(--rojo); }
 
 /* ---------- secciones ---------- */
-.hoja { padding: 150px max(24px,calc(50vw - var(--ancho)/2)) 0; }
+.hoja { padding: 150px var(--lado) 0; }
 .bajada { max-width: 620px; margin-top: 22px; font-size: 19px; line-height: 1.5; text-wrap: pretty; }
 
 /* ---------- dos cables: uno celeste y uno rojo ---------- */
@@ -427,7 +426,7 @@ details p { padding: 0 60px 28px 2px; font-size: 18px; text-wrap: pretty; }
 
 /* ---------- cierre: Benny invita ---------- */
 .cierre {
-  position: relative; margin-top: 180px; padding: 0 max(24px,calc(50vw - var(--ancho)/2)); display: grid;
+  position: relative; margin-top: 180px; padding: 0 var(--lado); display: grid;
   grid-template-columns: minmax(0,1fr) 500px; align-items: center; background: linear-gradient(#4cc7e7,#2ba8cd);
 }
 .invita { padding: 70px 0 84px; }
@@ -485,7 +484,7 @@ details p { padding: 0 60px 28px 2px; font-size: 18px; text-wrap: pretty; }
   .escena { min-height: 330px; }
 }
 @media (max-width:760px) {
-  .portada { display: flex; flex-direction: column; padding: 34px 20px 0; }
+  .portada { display: flex; flex-direction: column; padding-top: 34px; }
   .texto { margin: 0; padding-bottom: 22px; }
   h1 { font-size: 16vw; }
   :lang(en) h1 { font-size: 14.6vw; }
@@ -505,7 +504,7 @@ details p { padding: 0 60px 28px 2px; font-size: 18px; text-wrap: pretty; }
     content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--celeste);
   }
   .trato li+li::before { width: 12px; height: 12px; }
-  .hoja { padding: 104px 20px 0; }
+  .hoja { padding-top: 104px; }
   h2 { font-size: min(13.4vw,84px); }
   .bajada { margin-top: 18px; font-size: 18px; }
   .conexion { display: block; margin-top: 44px; }   /* en el celular, los cables bajan */
@@ -564,7 +563,7 @@ details p { padding: 0 60px 28px 2px; font-size: 18px; text-wrap: pretty; }
   .teclas p { font-size: 16.5px; }
   summary { padding: 20px 2px; font-size: 18px; }
   details p { padding-right: 20px; font-size: 17px; }
-  .cierre { margin-top: 110px; padding: 0 20px; display: flex; flex-direction: column; align-items: stretch; }
+  .cierre { margin-top: 110px; display: flex; flex-direction: column; align-items: stretch; }
   .invita { padding: 58px 0 0; }
   .invita h2,:lang(en) .invita h2 { font-size: min(21vw,150px); }
   .invita .cta { margin-top: 30px; }

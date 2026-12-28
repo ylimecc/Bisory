@@ -1,7 +1,6 @@
 /* Privacidad y términos: el título se queda a la izquierda mientras lees. Colores, letras y encabezado: base.css. */
 article {
-  display: grid; grid-template-columns: minmax(0,5fr) minmax(0,7fr); gap: 0 60px;
-  padding: 74px max(24px,calc(50vw - var(--ancho)/2)) 0;
+  display: grid; grid-template-columns: minmax(0,5fr) minmax(0,7fr); gap: 0 60px; padding: 74px var(--lado) 0;
 }
 .titulo { position: sticky; top: 44px; align-self: start; }
 h1 { font-size: clamp(50px,7vw,100px); line-height: .94; letter-spacing: -.006em; }
@@ -21,7 +20,7 @@ h2 { margin: 52px 0 14px; font-size: 34px; line-height: 1; letter-spacing: .004e
   line-height: 1.5;
 }
 @media (max-width:900px) {
-  article { display: block; padding: 48px 20px 0; }
+  article { display: block; padding-top: 48px; }
   .titulo { position: static; }
   .texto { max-width: none; margin-top: 34px; }
   .resumen { padding: 22px 22px; border-radius: 26px; font-size: 18px; }
