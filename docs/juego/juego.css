@@ -71,8 +71,18 @@
   @keyframes j-sube{from{opacity:0;translate:0 26px}}
 }
 @container (max-width:350px){.juego[data-salida] [data-j=para]{display:none}}
+/* en una caja baja y angosta, la tarjeta se encoge para no taparle la cara a Benny */
+@container (max-width:720px) and (max-height:520px){
+  .j-tarjeta{top:64px;padding:16px 20px 15px}.j-tarjeta h2{font-size:34px}.j-tarjeta p{margin-top:8px;font-size:15.5px;line-height:1.4}.j-accion{height:48px;margin-top:14px}.j-tarjeta .j-pista{margin-top:11px;font-size:14px}
+}
+/* celular chico de pie: cabe solo lo indispensable, a la izquierda del botón de sonido */
+@container (max-width:500px) and (max-height:430px){
+  .j-tarjeta{left:12px;right:68px;top:12px;padding:13px 17px 14px;border-radius:24px}.j-alto{top:74px}
+  .j-tarjeta h2{font-size:30px}.j-inicio p:not(.j-pista),.j-final .j-pista{display:none}.j-accion{height:44px;margin-top:11px;font-size:17px}
+  .j-final h2{font-size:26px}.j-final p{font-size:14.5px}.j-tarjeta .j-total{gap:0 9px}.j-total b{font-size:38px}
+}
 /* celular acostado: hay poco alto */
-@container (max-height:400px){
+@container (max-height:400px) and (min-width:501px){
   .j-tarjeta{padding:16px 22px;border-radius:26px;width:min(400px,52cqw)}.j-tarjeta p{margin-top:7px;font-size:14.5px;line-height:1.35}.j-tarjeta .j-pista{margin-top:9px;font-size:13.5px}
   .j-tarjeta h2{font-size:34px}.j-total b{font-size:50px}.j-accion{margin-top:11px;height:46px;font-size:17px}
 }

@@ -1,7 +1,7 @@
 /* La portada: el juego que corre en la ventana, «Guardar replay» y las tres funciones que se prueban con la mano. */
 import { Juego } from "./juego/juego.js";
 
-const id = n => document.getElementById(n), CALMA = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const id = n => document.getElementById(n), ventana = id("ventana"), CALMA = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- la ventana: Benny Runner juega solo hasta que alguien pide jugar ---------- */
 const EMOCION = { salto: 14, hueso: 5, rebote: 30, empuja: 26, pelota: 34, carga: 30, mundo: 42, golpe: 60 };   // cuánto sube la barra de ese segundo
@@ -9,7 +9,9 @@ const pausa = id("pausa"), juega = id("juega"); let emocion = 0;
 const juego = new Juego(id("juego"), { auto: true, numero: "60", teclado: id("juego"), alAvisar: aviso => { emocion += EMOCION[aviso] ?? 0; }, alSalir: () => { marca(); juega.focus({ preventScroll: true }); } });
 const marca = () => pausa.setAttribute("aria-pressed", String(juego.partida.pausada));
 pausa.addEventListener("click", () => { juego.para(); marca(); });
-juega.addEventListener("click", () => { juego.jugar(); id("ventana").scrollIntoView({ block: "center" }); });
+const centra = () => ventana.scrollIntoView({ block: "center" });
+juega.addEventListener("click", () => { juego.jugar(); centra(); });
+matchMedia("(orientation:portrait)").addEventListener("change", () => { if (!juego.partida.auto) centra(); });   // giraron el celular a media partida
 marca(); juego.abre();
 
 /* ---------- el último minuto: una barra por segundo ---------- */
@@ -20,7 +22,7 @@ pintaBarras();
 setInterval(() => { if (juego.partida.pausada) return; alturas.shift(); alturas.push(Math.min(100, 24 + emocion)); emocion = 0; pintaBarras(); }, 1000);
 
 /* ---------- «Guardar replay»: se prende el minuto, el cuadro pasa al aviso y Benny brinca de gusto ---------- */
-const aviso = id("aviso"), foto = id("avisoFoto"), voz = id("voz"), ventana = id("ventana"), pantalla = ventana.querySelector(".pantalla"); let cierra;
+const aviso = id("aviso"), foto = id("avisoFoto"), voz = id("voz"), pantalla = ventana.querySelector(".pantalla"); let cierra;
 function copia(destino) {   // lo que se ve en este momento, recortado a la forma de `destino`
   const de = juego.pintor.lienzo, r = destino.width / destino.height, w = Math.min(de.width, de.height * r), h = w / r;
   destino.getContext("2d").drawImage(de, (de.width - w) * .2, (de.height - h) * .7, w, h, 0, 0, destino.width, destino.height);

@@ -11,10 +11,10 @@ const { DOCS, leer, abrir } = require("./navegador.js");
 const SITIO = "https://ylimecc.github.io/Bisory/";
 function instala({ cajones = new Map(), red = async () => "de la red" } = {}){
   const oyentes = {}, self = { location: SITIO + "sw.js", addEventListener: (t, f) => { oyentes[t] = f; }, skipWaiting: async () => { self.listo = true; }, clients: { claim: async () => { self.manda = true; } } };
-  const abre = n => { if (!cajones.has(n)) cajones.set(n, new Map()); const c = cajones.get(n); return { addAll: async L => { for (const r of L) c.set(r.url, { copia: r.url, cache: r.cache }); } }; };
+  const abre = n => { if (!cajones.has(n)) cajones.set(n, new Map()); const c = cajones.get(n); return { addAll: async L => { for (const r of L) c.set(r.url, { copia: r.url, cache: r.cache, text: async () => leer(r.url.slice(SITIO.length)) }); } }; };
   const caches = { open: async n => abre(n), keys: async () => [...cajones.keys()], delete: async n => cajones.delete(n), match: async r => [...cajones.values()].map(c => c.get(r.url ?? r)).find(Boolean) };
   const pedido = class { constructor(url, o){ Object.assign(this, { url, ...o }); } };
-  vm.runInNewContext(leer("sw.js"), { self, caches, fetch: red, Request: pedido, URL, Set, Promise });
+  vm.runInNewContext(leer("sw.js"), { self, caches, fetch: red, Request: pedido, Response: class { constructor(html, o){ Object.assign(this, { html, tipo: o.headers["Content-Type"] }); } }, URL, Set, Promise });
   const manda = async tipo => { let espera; oyentes[tipo]({ waitUntil: p => { espera = p; } }); await espera; };
   const pide = async (url, { mode = "no-cors", method = "GET" } = {}) => { let r = "sin tocar"; oyentes.fetch({ request: { url: new URL(url, SITIO).href, mode, method }, respondWith: p => { r = p; } }); return r; };
   return { self, cajones, manda, pide };
@@ -36,8 +36,22 @@ test("la versión cambia si cambia cualquiera de los archivos guardados", async 
 
 test("sin conexión, cualquier página enseña la 404 y sus archivos salen de la copia", async () => {
   const s = instala({ red: async () => { throw new TypeError("sin red"); } }); await s.manda("install");
-  for (const url of ["./", "privacidad.html", "no/existe"]) assert.equal((await s.pide(url, { mode: "navigate" })).copia, SITIO + "404.html", url);
+  for (const url of ["./", "privacidad.html", "no/existe"]){ const r = await s.pide(url, { mode: "navigate" }); assert.match(r.html, /id="juego"/, url); assert.equal(r.tipo, "text/html; charset=utf-8"); }
   assert.equal((await s.pide("juego/img/hoja.webp")).copia, SITIO + "juego/img/hoja.webp"); assert.equal(await s.pide("img/tira.webp"), "sin tocar", "lo que no se guardó, ni se toca");
+});
+
+test("la copia dice que no hay internet, aunque el Wi-Fi esté prendido, y no que el enlace no existe", async () => {
+  const s = instala({ red: async () => { throw new TypeError("sin red"); } }); await s.manda("install"); const { html } = await s.pide("privacidad.html", { mode: "navigate" });
+  const dice = async o => (await abrir("404.html", o)).texto(); for (const o of [{ cambiar: () => html }, { conexion: false }]){ const t = await dice(o); assert.match(t, /Sin internet, pero con Benny/); assert.doesNotMatch(t, /El enlace no existe|Volvió/); }
+  const t = await dice(); assert.match(t, /El enlace no existe/); assert.doesNotMatch(t, /Sin internet/);
+});
+
+test("sin internet, la página avisa sola cuando vuelve y lleva a la dirección que querías", async () => {
+  let hay = false; const p = await abrir("404.html", { conexion: false, ruta: "/Bisory/privacidad.html", red: async () => { if (!hay) throw new TypeError("sin red"); return { status: 200 }; } }), volvio = () => /Volvió la conexión/.test(p.texto());
+  p.avanzar(30000); await p.respira(); assert.ok(p.pedidos.length >= 2 && p.pedidos.length <= 6, "pregunta de vez en cuando"); assert.ok(p.pedidos.every(r => r.method === "HEAD"), "con HEAD no contesta la copia"); assert.ok(!volvio()); hay = true; p.avanzar(10000); await p.respira(); assert.ok(volvio()); assert.equal(p.uno(".volvio a").href, "https://ylimecc.github.io/Bisory/privacidad.html");
+  const { length } = p.pedidos; p.avanzar(30000); assert.equal(p.pedidos.length, length, "ya que volvió, no pregunta más");
+  const otra = await abrir("404.html", { conexion: false, red: async () => ({ status: 404 }) }); otra.ventana("online"); await otra.respira(); assert.match(otra.texto(), /Volvió la conexión/, "avisa en cuanto regresa el Wi-Fi");
+  const normal = await abrir("404.html"); normal.ventana("online"); normal.avanzar(30000); assert.equal(normal.pedidos.length, 0, "con internet no pregunta nada");
 });
 
 test("con conexión todo llega de la red, y no se mete con lo que no es suyo", async () => {

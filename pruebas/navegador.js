@@ -23,6 +23,7 @@ class Nodo {
   constructor(tag, atributos = {}){ Object.assign(this, { tag, atributos, hijos: [], oyentes: {}, style: new Estilo(), animaciones: [] }); }   // hijos: nodos y textos
   getAttribute(n){ return this.atributos[n] ?? null; }
   setAttribute(n, v){ this.atributos[n] = String(v); }
+  hasAttribute(n){ return n in this.atributos; }
   addEventListener(tipo, f){ (this.oyentes[tipo] ??= []).push(f); }
   append(...nuevos){ for (const h of nuevos){ if (h.tag) h.padre = this; this.hijos.push(h); } }
   prepend(...nuevos){ const viejos = this.hijos; this.hijos = []; this.append(...nuevos); this.hijos.push(...viejos); }
@@ -158,11 +159,11 @@ const azar = s => () => {   // Math.random con semilla (mulberry32): cada prueba
 const respira = () => new Promise(r => setImmediate(r));   // deja que terminen las promesas pendientes
 let visitas = 0;
 
-// almacen es el localStorage de la visita; null = el navegador lo bloquea. cambiar edita el HTML antes de abrirlo. ruta es la dirección con la que se llegó
-async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducido = false, conexion = true, semilla = 1, ancho = 1000, alto = 560, sinImagen = /^$/, ruta = "/Bisory/" + pagina, cambiar = h => h } = {}){
+// almacen es el localStorage de la visita; null = el navegador lo bloquea. cambiar edita el HTML antes de abrirlo. red contesta lo que la página pida con fetch. ruta es la dirección con la que se llegó
+async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducido = false, conexion = true, red = async () => { throw new TypeError("sin red"); }, semilla = 1, ancho = 1000, alto = 560, sinImagen = /^$/, ruta = "/Bisory/" + pagina, cambiar = h => h } = {}){
   const raiz = new Nodo("documento"); raiz.innerHTML = cambiar(leer(pagina));
   const etiqueta = t => raiz.todos.find(n => n.tag === t), id = i => raiz.todos.find(n => n.id === i) ?? null;
-  const notas = [], contextos = [], servicios = [], abiertas = [], relojes = new Map(), observadores = [], lienzos = new Map();
+  const notas = [], contextos = [], pedidos = [], servicios = [], abiertas = [], relojes = new Map(), observadores = [], lienzos = new Map();
   let ahora = 0, cuadros = new Map(), turno = 0;
   Object.assign(Nodo.prototype, { getContext(){ if (!lienzos.has(this)) lienzos.set(this, lienzo()); return lienzos.get(this); } });
   for (const n of raiz.todos.filter(n => n.classList.contains("juego"))) Object.assign(n, { clientWidth: ancho, clientHeight: alto });
@@ -174,7 +175,7 @@ async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducid
     },
     navigator: { language: navegador, onLine: conexion, serviceWorker: { register: f => servicios.push(f) } },
     location: { hostname: "ylimecc.github.io", pathname: ruta, href: "https://ylimecc.github.io" + ruta },
-    matchMedia: q => ({ matches: q.includes("reduced-motion") && reducido }),
+    matchMedia: q => ({ matches: q.includes("reduced-motion") && reducido, addEventListener: (_, f) => raiz.addEventListener(q, f) }),
     addEventListener: (tipo, f) => raiz.addEventListener(tipo, f),
     devicePixelRatio: 2,
     requestAnimationFrame: f => { cuadros.set(++turno, f); return turno; }, cancelAnimationFrame: n => { cuadros.delete(n); },
@@ -183,6 +184,7 @@ async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducid
     Image: class { decode(){ abiertas.push(this.src); if (sinImagen.test(this.src)) return Promise.reject(new Error("no llegó")); assert.ok(fs.existsSync(path.join(DOCS, this.src)), "no existe " + this.src); Object.assign(this, { width: 1400, height: 1250 }); return Promise.resolve(); } },
     ResizeObserver: class ResizeObserver extends Observador {}, IntersectionObserver: class IntersectionObserver extends Observador {},
     AudioContext: sonido(() => ahora, notas, contextos),
+    fetch: async (url, opciones) => { pedidos.push({ url: String(url), ...opciones }); return red(); },
   };
   g.window = g;
   for (const [k, value] of Object.entries(g)) Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
@@ -200,7 +202,7 @@ async function abrir(pagina, { navegador = "es-MX", almacen = new Map(), reducid
   await respira(); raiz.dispara("load");
 
   const p = {
-    raiz, id, reglas, servicios, notas, contextos, abiertas, almacen, respira,
+    raiz, id, reglas, servicios, notas, contextos, pedidos, abiertas, almacen, respira,
     uno: sel => raiz.querySelector(sel) ?? assert.fail("no hay " + sel), todos: sel => raiz.querySelectorAll(sel),
     get idioma(){ return etiqueta("html").lang; }, get titulo(){ return g.document.title; }, get activo(){ return raiz.activo; },
     lienzo: n => lienzos.get(n),

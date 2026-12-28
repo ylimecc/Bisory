@@ -20,6 +20,10 @@ test("«Jugar» te da el control: aparece el marcador, se esconde la barra y la 
   p.avanzar(1200); const antes = p.notas.length; assert.ok(p.tecla("Space").detenido); p.avanzar(20); assert.ok(p.notas.length > antes + 1, "con espacio, Benny salta");
 });
 
+test("al girar el celular a media partida, la ventana vuelve a quedar a la vista; si nadie juega, la página no se mueve", async () => {
+  const p = await abrir("index.html"), gira = () => { p.raiz.aLaVista = null; p.ventana("(orientation:portrait)"); return p.raiz.aLaVista?.nodo.id; }; p.avanzar(500); assert.equal(gira(), undefined); p.clic("#juega"); p.avanzar(500); assert.equal(gira(), "ventana");
+});
+
 test("«Dejar de jugar» regresa la demostración y calla la música", async () => {
   const p = await abrir("index.html"); p.avanzar(500); p.clic("#juega"); p.avanzar(2000); p.clic("[data-j=salir]"); p.avanzar(500); const notas = p.notas.length; p.avanzar(4000);
   assert.equal(modo(p), "solo"); assert.equal(estado(p), "corre"); assert.ok(p.seVe(p.uno(".mando"))); assert.equal(p.activo, p.uno("#juega")); assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "false"); assert.equal(p.notas.length, notas);
