@@ -73,6 +73,11 @@ test("brincar un poco antes de caer cuenta; en el aire no hay doble salto", () =
     if (!pedido && g.vy < 0 && g.y < .5) { R.salta(g); pedido = true; }
   } });
   assert.equal(cuantos(avisos, "salto"), 2);
+  const q = vacia();
+  R.salta(q);
+  corre(q, .2);
+  R.salta(q);
+  assert.equal(cuantos(corre(q, 1.5), "salto"), 0, "pedirlo mucho antes no cuenta");
 });
 test("un cuadro muy largo, como al volver a la pestaña, no atraviesa obstáculos", () => {
   const g = vacia();
@@ -89,6 +94,13 @@ test("si nadie brinca, la partida se acaba con un solo golpe", () => {
     assert.equal(cuantos(a, "golpe"), 1);
     assert.ok(g.cosas.includes(g.choque));
   }
+});
+test("al chocar se acaba ese instante: un solo golpe, y ya no recoge ni anuncia nada", () => {
+  const g = Object.assign(vacia({ record: 5 }), { x: 5.99 });
+  for (const lejos of [1.5, 1.6]) pon(g, "cono", lejos);
+  g.premios.push({ tipo: "hueso", x: g.x + .5, y: 1 });
+  assert.deepEqual(corre(g, .1), ["golpe"]);
+  assert.equal(g.huesos, 0);
 });
 test("cada obstáculo choca de frente y se libra con un salto a tiempo", () => {
   for (const [tipo, y] of [["cono", 0], ["hidrante", 0], ["valla", 0], ["paloma", R.PALOMA.baja]]) {
@@ -213,7 +225,7 @@ test("la pelota da el turbo: empuja lo que toca, corre más y al acabar deja un 
   assert.equal(o.roto, true);
   assert.ok(o.x > g.x + 1 && o.y > 1, "sale volando hacia adelante");
   assert.ok(avisos.includes("empuja"));
-  assert.ok(o.x < g.x + 8 && o.y < 4, "y se alcanza a ver");
+  assert.ok(o.x < g.x + 8 && o.y < 2, "y ya viene cayendo");
   corre(g, 1.3);
   assert.ok(g.v > rapido * 1.05 || g.v > R.V0 * 1.2, `${g.v} m/s`);
   const fin = corre(g, R.TURBO);
@@ -248,6 +260,11 @@ test("en turbo, los huesos cercanos se vienen con Benny", () => {
   };
   assert.equal(cuenta(0), 0);
   assert.equal(cuenta(5), 10);
+  const g = Object.assign(vacia(), { turbo: 5 }), [cerca, lejos] = [4, 9].map(x => ({ tipo: "hueso", x, y: 3.6 }));
+  g.premios.push(cerca, lejos);
+  corre(g, .1);
+  assert.ok(cerca.x < 3.5 && cerca.y < 3, `${cerca.x}, ${cerca.y}`);
+  assert.deepEqual([lejos.x, lejos.y], [9, 3.6], "los de más allá esperan su turno");
 });
 
 /* ---------- el camino ---------- */
@@ -325,6 +342,10 @@ test("los huesos van en arco sobre lo que se brinca y en fila bajo la paloma alt
       assert.ok(largo > 3 && largo < 7, `${largo} m`);
     }
   }
+  // con cada grupo salen cinco o ninguno y, si hay espacio antes del que sigue, tres más
+  const alta = l => l.cosas[0].y > 2, todos = CAMINOS.flatMap(camino);
+  for (const L of [todos.filter(alta), todos.filter(l => !alta(l))]) for (const n of [0, 3, 5, 8])
+    assert.ok(L.some(l => l.premios.length === n), `de ${n}`);
   assert.ok(cruces.length > 40);
   assert.ok(cruces.every(d => Math.abs(d) < .5), `a ${Math.max(...cruces.map(Math.abs)).toFixed(2)} m`);
 });
@@ -451,6 +472,9 @@ test("al cambiar de tamaño solo se vuelve a sembrar lo de adelante, y si cambia
   assert.deepEqual(g.cosas, [roto, atras]);
   assert.equal(g.premios.length, 1);
   assert.ok(g.siembra > g.x + 12 && g.siembra < g.x + 20, "lo siguiente sale adelante, con tiempo de verlo");
+  pon(g, "cono", 9);
+  R.ajusta(g, 9.1);
+  assert.equal(g.cosas.length, 3, "lo que ya salió con esta medida se queda");
 });
 test("el récord se anuncia una sola vez, al pasarlo y no al empatarlo, y nunca en la primera partida", () => {
   assert.equal(cuantos(corre(vacia({ record: 40 }), 10), "record"), 1);

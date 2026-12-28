@@ -103,7 +103,7 @@ class Nodo {
     this.raiz.brincos += !preventScroll;
   }
   scrollIntoView(como){ this.raiz.aLaVista = { nodo: this, ...como }; }
-  setPointerCapture(){}
+  setPointerCapture(dedo){ this.dedo = dedo; }
   getContext(){ return this.lienzo ??= lienzo(); }
   get raiz(){ return this.ancestros.at(-1) ?? this; }
   /* Manda un evento, que sube por los padres hasta la ventana. */
@@ -193,10 +193,16 @@ function lienzo(){
   const apunta = (lista, datos) => { lista.push({ ...datos, alfa: propio.globalAlpha, recorte, turno: turno++ }); };
   const degradado = (...args) => {
     finitos("degradado", args);
-    return { addColorStop(donde, color){
+    return { colores: [], addColorStop(donde, color){
       assert.ok(donde >= 0 && donde <= 1);
       assert.match(color, /^(#[\da-f]{6}|rgba\((\d+,){3}[\d.e-]+\))$/);
+      this.colores.push(color);
     } };
+  };
+  const rellena = caja => {
+    const color = propio.fillStyle;
+    assert.ok(color.colores?.length !== 0, "un degradado sin colores no pinta nada");
+    apunta(trazos, { color, ...caja });
   };
   const propio = {
     pintado, trazos, textos, globalAlpha: 1, fillStyle: "#000000",
@@ -214,15 +220,15 @@ function lienzo(){
         giro: Math.atan2(B, A) });
     },
     beginPath(){ puntos = []; },
-    fill(){ apunta(trazos, { color: propio.fillStyle, ...caja(puntos) }); },
+    fill(){ rellena(caja(puntos)); },
     fillRect(...a){
       finitos("fillRect", a);
-      apunta(trazos, { color: propio.fillStyle, ...caja(esquinas(...a)) });
+      rellena(caja(esquinas(...a)));
     },
     fillText(t, x, y){
       finitos("fillText", [x, y]);
       const [X, Y] = lleva(x, y);
-      apunta(textos, { t, x: X, y: Y });
+      apunta(textos, { t, x: X, y: Y, color: propio.fillStyle, centrado: [propio.textAlign, propio.textBaseline] });
     },
     clip(){ recorte = caja(puntos); },
     get abiertos(){ return guardados.length; },
@@ -259,7 +265,7 @@ function lienzo(){
 class Parametro {
   pasos = [];   // [valor, cuándo]
   constructor(value = 0){ this.value = value; }
-  cancelScheduledValues(){}
+  cancelScheduledValues(desde){ this.pasos = this.pasos.filter(([, cuando]) => cuando < desde); }
 }
 for (const orden of ["setValueAtTime", "linearRampToValueAtTime", "exponentialRampToValueAtTime", "setTargetAtTime"])
   Parametro.prototype[orden] = function(v, t){
@@ -275,10 +281,11 @@ const sonido = (ahora, notas, contextos) => class {
     contextos.push(this);
     const nodo = tipo => ({
       tipo, gain: new Parametro(1), frequency: new Parametro(440), delayTime: new Parametro(),
-      connect(a){ this.hacia = a; return a; },
+      salidas: [],
+      connect(a){ this.hacia = a; this.salidas.push(a); return a; },
       start(t, _, dura = Infinity){
         assert.ok(t >= 0);
-        this.nota = { tipo, f: this.frequency.value, t, fin: t + dura, nodo: this };
+        this.nota = { tipo, f: this.frequency.value, t, fin: t + dura, nodo: this, pedida: ahora() / 1000 };
         notas.push(this.nota);
       },
       stop(t){ this.nota.fin = t; },
@@ -330,9 +337,12 @@ class Reloj {
         if (r.cada) r.cuando += r.cada; else this.#plazos.delete(n);
         r.f();
       }
-      const estos = this.#cuadros;
-      this.#cuadros = new Map();
-      for (const f of estos.values()) f(this.ahora);
+      // los que se pidan ahora son para el siguiente; el que se cancele ya no corre
+      for (const n of [...this.#cuadros.keys()]){
+        const f = this.#cuadros.get(n);
+        this.#cuadros.delete(n);
+        f?.(this.ahora);
+      }
     }
   };
 }
@@ -342,7 +352,11 @@ function ventana(raiz, reloj, apunta, { navegador, conexion, ruta, reducido, sin
   const id = i => raiz.todos.find(n => n.id === i) ?? null, escucha = (tipo, f) => raiz.addEventListener(tipo, f);
   const observador = tipo => class {
     constructor(avisa){ this.avisa = avisa; }
-    observe(){ apunta.observadores.push({ tipo, avisa: this.avisa }); }
+    // el primer aviso llega solo, en el siguiente cuadro
+    observe(){
+      apunta.observadores.push({ tipo, avisa: this.avisa });
+      reloj.cuadro(() => this.avisa([{ isIntersecting: true }]));
+    }
   };
   const serviceWorker = sinCopia === "no existe" ? undefined : { async register(archivo){
     apunta.servicios.push(archivo);

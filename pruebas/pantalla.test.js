@@ -91,6 +91,10 @@ test("espacio, flecha arriba y W saltan, y soltarlas corta el salto; las demás 
     const largo = cima(p);
     p.tecla(tecla);
     p.avanzar(48);
+    p.suelta("KeyM");
+    assert.equal(cima(p), largo, "soltar otra tecla no lo corta");
+    p.tecla(tecla);
+    p.avanzar(48);
     p.suelta(tecla);
     assert.ok(cima(p) < largo - .4, tecla);
     for (const con of ["ctrlKey", "metaKey", "altKey"]) assert.ok(!p.tecla(tecla, { [con]: true }).detenido, con);
@@ -109,9 +113,12 @@ test("P y Escape pausan y siguen; R empieza otra partida, también desde la paus
     p.avanzar(50);
     assert.equal(estado(p), "pausa");
     assert.ok(p.seVe(p.uno(".j-alto")));
-    const { x } = g(p);
-    p.avanzar(3000);
+    const { x } = g(p), foto = () => cuadro(p).map(d => [d.x, d.y, d.giro]);
+    p.avanzar(2000);
+    const quieta = foto();
+    p.avanzar(1000);
     assert.equal(g(p).x, x);
+    assert.deepEqual(foto(), quieta, "ni las nubes se mueven");
     p.tecla(tecla);
     p.avanzar(50);
     assert.equal(estado(p), "corre");
@@ -207,6 +214,7 @@ test("cada botón tiene su dibujo y su nombre, en los dos idiomas", async () => 
     }
     for (const sel of [".j-regresa", ".j-carga .etiqueta"]) assert.equal(dice(p.uno(sel)), "REPLAY");
     assert.equal(p.uno(".j-regresa").querySelectorAll("svg").length, 1);
+    assert.equal(p.uno("#juego canvas").getAttribute("aria-hidden"), "true", "el dibujo no se lee en voz alta");
   }
 });
 
@@ -226,6 +234,16 @@ test("el marcador enseña puntos, replays, huesos y turbo", async () => {
   g(p).replays = 3;
   p.avanzar(16);
   assert.equal(luces(p, "huesos"), 12, "con tres replays, la barra se queda llena");
+});
+
+test("el marcador solo escribe en la página lo que cambió", async () => {
+  const p = await empieza({ almacen: new Map([["perrito_runner_best", "9000"]]) }),
+    escrito = () => p.uno("[data-j=record]").children[0], antes = escrito();
+  p.avanzar(160);
+  assert.ok(escrito() === antes, "en cada cuadro sería un desperdicio");
+  g(p).extra = 9000;
+  p.avanzar(16);
+  assert.ok(escrito() !== antes);
 });
 
 test("al perder dice con qué chocaste y tus puntos, y el consejo cambia en cada partida", async () => {
@@ -303,6 +321,17 @@ test("los letreros dicen el mundo nuevo, el replay ganado y el récord, y se van
     p.avanzar(1700);
     assert.ok(!seVe(), nombre);
   }
+  const { marcador, partida } = p.juego, leidos = [];
+  // al medir algo, el navegador se pone al día: si ahí no tenía «va», la animación empieza otra vez
+  Object.defineProperty(letrero(), "offsetWidth", { get(){ leidos.push(seVe()); } });
+  marcador.avisa("carga", partida);
+  p.avanzar(1200);
+  marcador.avisa("mundo", partida);
+  assert.deepEqual(leidos, [false, false]);
+  p.avanzar(1200);
+  assert.ok(seVe(), "si llega otro, se queda su tiempo completo");
+  p.avanzar(600);
+  assert.ok(!seVe());
 });
 
 /* ---------- lo que se dibuja ---------- */
@@ -314,8 +343,11 @@ const origen = imagen => imagen.src ?? origen(imagen.lienzo.pintado[0].imagen);
 const cuadro = (p, ms = 16) => {
   p.pista.pintado.length = p.pista.trazos.length = p.pista.textos.length = 0;
   p.avanzar(ms);
+  assert.equal(p.pista.abiertos, 0, "cada cuadro deja el lienzo como lo encontró");
   return p.pista.pintado;
 };
+// los trazos con luz o sombra de este color
+const con = (p, color) => p.pista.trazos.filter(t => t.color.colores?.some(c => c.includes(color)));
 const capas = p => p.pista.pintado.filter(d => !d.de).map(d =>
   ({ ...d, nombre: origen(d.imagen).match(/([\w-]+)\.webp$/)[1] })).filter(d => d.nombre !== "hoja");
 const piezas = (p, nombre) => {
@@ -329,6 +361,8 @@ const retrato = (p, vista = {}, { dt = 0, estado = "corre" } = {}) => {
     ...vista } }, dt);
 };
 const medio = d => [d.x + d.ancho / 2, d.y + d.alto / 2];
+// hasta dónde llega, sin huecos desde la orilla izquierda, lo que pintan estos dibujos
+const alcanza = L => L.toSorted((a, b) => a.x - b.x).reduce((n, d) => d.x <= n + .01 ? Math.max(n, d.x + d.ancho) : n, 0);
 const PANTALLAS = [[1440, 610], [1000, 560], [768, 700], [390, 560], [844, 340], [320, 420]];
 
 test("el paisaje llena la pantalla sin huecos, también al sacudirse por un golpe", async () => {
@@ -338,13 +372,15 @@ test("el paisaje llena la pantalla sin huecos, también al sacudirse por un golp
     pon(p, "cono");
     for (let i = 0; i < 260; i++){
       cuadro(p);
-      const L = capas(p);
+      const L = capas(p), [cielo] = p.pista.trazos;
       for (const capa of Object.keys(CAPAS)){
-        let llega = 0;
-        for (const d of L.filter(d => d.nombre.endsWith(capa)).sort((a, b) => a.x - b.x))
-          if (d.x <= llega + .01) llega = Math.max(llega, d.x + d.ancho);
+        const llega = alcanza(L.filter(d => d.nombre.endsWith(capa)));
         assert.ok(llega >= W - .01, `${ancho}×${alto}, cuadro ${i}: ${capa} llega a ${llega} de ${W}`);
       }
+      for (const { imagen } of L) assert.ok(alcanza(imagen.lienzo.pintado) >= imagen.width, "la capa está completa");
+      assert.deepEqual(cielo.color.colores, MUNDOS[0].cielo);
+      assert.ok(cielo.x <= .01 && cielo.y <= .01 && cielo.x + cielo.ancho >= W - .01 && cielo.y + cielo.alto >= H - .01,
+        "el cielo cubre todo");
       assert.ok(Math.max(...L.filter(d => d.nombre.endsWith("pista")).map(d => d.y + d.alto)) >= H - 1,
         "el camino llega hasta abajo");
     }
@@ -427,6 +463,7 @@ test("la nieve cae, y al correr se queda atrás", async () => {
   };
   const antes = copos(500), luego = copos(500, .05), atras = copos(500.2);
   assert.equal(antes.length, 34);
+  assert.ok(antes.every(c => c.alfa >= 0 && c.alfa <= .75), "tenue");
   assert.ok(luego.filter((c, i) => c.y > antes[i].y).length > 30);
   assert.ok(atras.filter((c, i) => c.x < luego[i].x).length > 30);
 });
@@ -449,8 +486,11 @@ test("con la pelota, Benny se pone los lentes; en la puerta va el número de la 
   cuadro(p);
   assert.equal(piezas(p, "benny").length, 1);
   assert.equal(piezas(p, "jugador").length, 0);
-  const [{ t, x, y }] = p.pista.textos, [coche] = piezas(p, "coche");
+  const [{ t, x, y, color, centrado }] = p.pista.textos, [coche] = piezas(p, "coche");
   assert.equal(t, "404");
+  assert.equal(color, "#101a2b", "oscuro, sobre la puerta clara");
+  assert.deepEqual(centrado, ["center", "middle"]);
+  assert.equal(con(p, "98,205,234").length, 0, "sin pelota no brilla");
   assert.ok(x > coche.x && x < coche.x + coche.ancho && y > coche.y && y < coche.y + coche.alto, "en la puerta");
   const letra = parseFloat(p.pista.font.split(" ")[1]) * .85;
   assert.ok(letra > coche.alto * .1 && letra < coche.alto * .3, `letra de ${letra} en un coche de ${coche.alto}`);
@@ -471,7 +511,10 @@ test("con turbo, lo que tocas sale volando, da vueltas y se desvanece; una palom
     for (let i = 0; i < 100; i++){
       cuadro(p);
       const pintadas = Object.keys(HOJA).filter(n => n.startsWith(tipo)).flatMap(n => piezas(p, n));
-      if (o.roto) L.push(...pintadas.filter(d => d.alfa < 1));
+      if (!o.roto) continue;
+      L.push(...pintadas.filter(d => d.alfa < 1));
+      assert.equal(con(p, "14,16,38").length, 1 + g(p).cosas.filter(q => !q.roto && q.y < 2).length,
+        "lo que va volando no hace sombra");
     }
     assert.ok(L.length > 40, `${tipo}: ${L.length} cuadros`);
     assert.ok(L[0].alfa > .9 && L.at(-1).alfa < .05);
@@ -499,26 +542,23 @@ test("al cruzar el marco se ven los dos mundos, y Benny pasa por en medio", asyn
   assert.equal(orden("marco0"), -1);
 });
 
-test("en la ciudad es de noche: salen las estrellas y se prenden los faros y los rieles", async () => {
+test("en la ciudad es de noche: salen las estrellas y se prenden los faros y los rieles; de día, nada de eso", async () => {
   const p = await empieza(), H = 1120, pinta = mundo => {
     Object.assign(g(p), { mundo, marco: g(p).x + TRAMO / 2, cosas: [], premios: [] });
     p.juego.pintor.efectos.particulas.length = 0;
     cuadro(p);
-    return p.pista.trazos.map(t => ({ ...t }));
+    return { estrellas: p.pista.trazos.filter(t => t.color === "#dbe9ff"), faros: con(p, "255,236,170"),
+      rieles: [...con(p, "51,181,217"), ...con(p, "242,80,63")] };
   };
-  const [parque, playa, nieve, ciudad] = [0, 1, 2, 3].map(pinta), [coche] = piezas(p, "coche"),
-    { base, k } = p.juego.pintor;
-  assert.ok(parque.length === playa.length && playa.length === nieve.length);
-  const estrellas = ciudad.filter(t => t.color === "#dbe9ff");
+  for (const mundo of [0, 1, 2]) for (const [que, L] of Object.entries(pinta(mundo))) assert.equal(L.length, 0, que);
+  const { estrellas, faros, rieles } = pinta(3), [coche] = piezas(p, "coche"), { base, k } = p.juego.pintor;
   assert.ok(estrellas.length >= 60 && estrellas.every(t => t.y > -5 && t.y < base && t.ancho < .06 * k), "en el cielo");
   assert.ok(new Set(estrellas.map(t => t.alfa.toFixed(2))).size > 10, "titilan");
-  const de = lista => lista.map(t => t.color === "#dbe9ff" ? "" : JSON.stringify([t.x, t.y, t.ancho, t.alto]
-    .map(Math.round))), deDia = new Set(de(parque));
-  const faros = ciudad.filter(t => t.x > coche.x + coche.ancho * .7 && t.ancho > 3 * k && t.y > base - 2 * k);
   assert.equal(faros.length, 1);
-  assert.ok(faros[0].x < coche.x + coche.ancho + 2, "salen de la trompa y alumbran hacia adelante");
-  const rieles = ciudad.filter((t, i) => !deDia.has(de(ciudad)[i]) && t.ancho >= 2000 && t.alto < 2 * k);
-  assert.equal(rieles.length, 2);
+  assert.ok(faros[0].ancho > 3 * k && faros[0].y > base - 2 * k);
+  assert.ok(faros[0].x > coche.x + coche.ancho * .7 && faros[0].x < coche.x + coche.ancho + 2,
+    "salen de la trompa y alumbran hacia adelante");
+  assert.ok(rieles.length === 2 && rieles.every(t => t.ancho >= 2000 && t.alto < 2 * k));
   assert.ok(rieles.every(t => t.y > base - 2 * k && t.y + t.alto < H + k), "a la altura del camino");
 });
 
@@ -539,6 +579,7 @@ test("cada mundo se corta justo en el marco, y el marco no aparece ni desaparece
         && t.y === 0 && t.alto > base * .8), "la cortina de luz va en el marco");
       assert.ok(Math.abs(marco.y + marco.alto - base) < .5 * k, "el marco se apoya en el camino");
       for (const { nombre, recorte } of capas(p)){
+        assert.ok(recorte.ancho > 0, "un mundo que no se ve no se pinta");
         const orilla = nombre.startsWith("parque") ? recorte.x + recorte.ancho : recorte.x;
         assert.ok(Math.abs(orilla - Math.min(W, Math.max(0, corte))) <= 1, `${nombre}: ${orilla} y ${corte}`);
       }
@@ -565,6 +606,11 @@ test("el sol y las nubes van en el cielo, sin salirse, en cualquier pantalla", a
       assert.equal(nubes.length, 4);
       assert.ok(nubes.every(n => n.y > 0 && n.y + n.alto < base), "ninguna baja al camino");
       assert.ok(nubes.every(n => Math.abs(n.ancho / n.alto - 2.27) < .05 && n.ancho > k), "y conservan su forma");
+      for (const { imagen: { lienzo } } of nubes){
+        const tinte = MUNDOS[mundo].nube;
+        assert.deepEqual(lienzo.trazos.map(t => [t.color, t.alfa]), tinte ? [tinte] : [], "con el tono de su mundo");
+        if (tinte) assert.equal(lienzo.globalCompositeOperation, "source-atop", "se tiñe la nube, no su recuadro");
+      }
     }
   }
 });
@@ -626,7 +672,9 @@ test("las rayas de velocidad pasan hacia atrás con turbo y hacia adelante cuand
   const p = await empieza(), rayas = () => {
     cuadro(p);
     const [coche] = piezas(p, "coche");
-    return p.pista.trazos.filter(t => t.turno > coche.turno && t.color === "#ffffff").map(t => t.x);
+    const L = p.pista.trazos.filter(t => t.turno > coche.turno && t.color === "#ffffff");
+    assert.ok(L.every(t => t.alfa < .5), "apenas se notan");
+    return L.map(t => t.x);
   };
   const corren = () => {
     const antes = rayas(), luego = rayas();
@@ -660,6 +708,8 @@ test("corriendo, el paisaje se pinta a su tamaño exacto; al esperar y al perder
   assert.ok(acerca() > 1.1);
   toca(p);
   suelta(p);
+  const zoom = Array.from({ length: 20 }, acerca);
+  assert.ok(zoom.every((z, i) => !i || z < zoom[i - 1] && z > zoom[i - 1] - .02), "se aleja de a poco");
   solo(p, 2600);
   assert.equal(acerca(), 1, "nítido");
   assert.ok(capas(p).every(d => Number.isInteger(d.x) && Number.isInteger(d.y)), "y sin medios pixeles");
@@ -668,6 +718,23 @@ test("corriendo, el paisaje se pinta a su tamaño exacto; al esperar y al perder
   hasta(p, "golpe");
   p.avanzar(300);
   assert.ok(acerca() > 1.05);
+});
+
+test("el paisaje se prepara una sola vez, no en cada cuadro; al cambiar de tamaño, otra vez y a su medida", async () => {
+  const p = await empieza(), tiras = () => { cuadro(p); return capas(p).map(d => d.imagen); }, iguales = () => {
+    const antes = new Set(tiras());
+    return tiras().every(t => antes.has(t));
+  };
+  assert.ok(iguales());
+  Object.assign(g(p), { cosas: [], marco: g(p).x + 5 });
+  assert.ok(iguales(), "tampoco cuando se ven dos mundos");
+  p.mide(p.id("juego"), 390, 560);
+  cuadro(p);
+  const { k, crece } = p.juego.pintor;
+  for (const { nombre, imagen } of capas(p)){
+    const capa = nombre.split("-")[1], alto = CAPAS[capa].alto * k * (capa === "montes" ? crece : 1);
+    assert.ok(Math.abs(imagen.height - alto) <= 1, `${nombre}: ${imagen.height} y ${alto}`);
+  }
 });
 
 test("la cámara se acerca a Benny sin moverlo de su lugar", async () => {
@@ -799,6 +866,9 @@ test("mientras llega, ni las teclas ni los toques lo empiezan; si ya pidieron ju
   p.clic("[data-j=jugar]");
   p.avanzar(50);
   assert.equal(estado(p), "corre");
+  const brinquito = cima(p);
+  p.tecla("Space");
+  assert.ok(cima(p) > brinquito + .4, "«Jugar» no deja apretada la tecla");
 });
 
 test("si las imágenes de un mundo no llegan, se sigue en el anterior", async () => {
@@ -815,9 +885,10 @@ test("si las imágenes de un mundo no llegan, se sigue en el anterior", async ()
 test("el lienzo tiene los pixeles de la pantalla, y al girar el celular la partida sigue", async () => {
   const p = await empieza({ ancho: 390, alto: 560 }), lienzo = p.uno("#juego canvas");
   assert.deepEqual([lienzo.width, lienzo.height], [780, 1120]);
+  p.pista.pintado.length = 0;
   p.mide(p.id("juego"), 844, 340);
   assert.deepEqual([lienzo.width, lienzo.height], [1688, 680]);
-  assert.ok(capas(p).length);
+  assert.ok(capas(p).length, "se pinta en ese momento: nunca se queda en blanco");
   p.avanzar(300);
   assert.equal(estado(p), "corre");
   for (const [w, h] of [[0, 0], [390, 0], [0, 560]]) p.mide(p.id("juego"), w, h);
@@ -901,6 +972,25 @@ test("al chocar, el coche brinca hacia atrás y cae, y la cámara deja de movers
   assert.equal(L.at(-1).camara[2], 0);
 });
 
+test("después de un golpe el coche vuelve a su lugar: al regresar el tiempo y en la partida siguiente", async () => {
+  const p = await empieza(), { efectos } = p.juego.pintor, choca = replays => {
+    g(p).replays = replays;
+    pon(p, "cono");
+    hasta(p, "golpe");
+    p.avanzar(300);
+    assert.ok(efectos.pose.dx < -.3);
+  };
+  choca(1);
+  hasta(p, "corre");
+  assert.ok(Math.abs(efectos.pose.dx) < 1e-9);
+  solo(p, 1500);
+  choca(0);
+  hasta(p, "fin");
+  p.avanzar(1000);
+  toca(p);
+  assert.ok(Math.abs(efectos.pose.dx) < 1e-9);
+});
+
 test("al abrir, Benny ya está bien sentado, y con turbo se echa hacia adelante", async () => {
   const p = await abre(), { efectos } = p.juego.pintor, { sx, sy, giro, asoma, ladea } = efectos.pose;
   assert.equal(sx, sy);
@@ -914,11 +1004,34 @@ test("al abrir, Benny ya está bien sentado, y con turbo se echa hacia adelante"
 });
 
 test("con la pelota, Benny crece un momento mientras se pone los lentes", async () => {
-  const p = await empieza(), { efectos } = p.juego.pintor, L = [];
+  const p = await empieza(), { efectos } = p.juego.pintor, L = [], ancho = () => {
+    cuadro(p);
+    const [benny] = piezas(p, "benny");
+    return benny.ancho / Math.cos(benny.giro);
+  };
+  solo(p, 1500);
+  const antes = ancho();
   efectos.avisa("pelota", p.juego.partida);
-  solo(p, 640, () => L.push(efectos.pose.infla));
-  assert.ok(Math.max(...L) > 1.2 && Math.min(...L) > .999);
-  assert.ok(Math.abs(L.at(-1) - 1) < 1e-9);
+  solo(p, 640, () => L.push(ancho() / antes));
+  assert.ok(Math.max(...L) > 1.15 && Math.min(...L) > .98, `${Math.min(...L)} a ${Math.max(...L)}`);
+  assert.ok(Math.abs(L.at(-1) - 1) < .02);
+});
+
+test("lo que pasa se nota: rebotar estira, la pelota y el marco asoman a Benny, y empujar algo sacude la cámara", async () => {
+  const { efectos } = (await abre()).juego.pintor, vista = { x: 100, y: 0, v: 12, piso: true }, partida = { g: vista, vista };
+  const mueve = aviso => {
+    for (let i = 0; i < 180; i++) efectos.paso(1 / 60, partida);
+    const { sy } = efectos.pose;
+    efectos.avisa(aviso, partida);
+    for (let i = 0; i < 4; i++) efectos.paso(1 / 60, partida);
+    const { asoma, infla } = efectos.pose;
+    return { estira: efectos.pose.sy - sy, asoma, infla: infla - 1, sacude: efectos.camara[2] };
+  };
+  for (const [aviso, ...que] of [["rebote", "estira"], ["pelota", "asoma", "infla"], ["turbo-fin", "infla"],
+    ["mundo", "asoma"], ["empuja", "sacude"], ["golpe", "sacude"]]){
+    const m = mueve(aviso);
+    for (const q of Object.keys(m)) assert.equal(m[q] > .01, que.includes(q), `${aviso}: ${q} ${m[q]}`);
+  }
 });
 
 test("el polvo sale de las llantas y las chispas de donde tocó, y todo se acaba en un segundo", async () => {
@@ -936,6 +1049,9 @@ test("el polvo sale de las llantas y las chispas de donde tocó, y todo se acaba
       assert.ok(x >= 100 + desde && x <= 100 + hastaX && y >= 0 && y < 3, `${aviso}: ${x}, ${y}`);
     paso(.1);
     assert.ok(L.some((q, i) => q.y > antes[i].y), `${aviso}: algo sube`);
+    assert.ok(L.reduce((s, q, i) => s + q.x - antes[i].x, 0) / L.length > .1, `${aviso}: va hacia adelante, con Benny`);
+    assert.ok(L.every((q, i) => q.estrella ? q.giro !== antes[i].giro : q.radio > antes[i].radio),
+      `${aviso}: las chispas giran y el polvo se abre`);
     assert.ok(L.every((q, i) => Math.abs(q.x - antes[i].x) < 2 && Math.abs(q.y - antes[i].y) < 1), aviso);
     assert.ok(L.every((q, i) => q.vy < antes[i].vy), `${aviso}: el peso las baja`);
     paso(.95);
@@ -984,6 +1100,50 @@ test("nada suena antes del primer toque; después la canción no se corta, y en 
   const fin = p.notas.length;
   p.avanzar(3000);
   assert.equal(p.notas.length, fin);
+  for (let i = 0; i < 3; i++) p.tecla("KeyR");
+  p.avanzar(500);
+  p.tecla("KeyP");
+  p.avanzar(300);
+  const pausa = p.notas.length;
+  p.avanzar(3000);
+  assert.equal(p.notas.length, pausa, "empezar varias veces no deja otra canción sonando");
+  p.tecla("KeyP");
+  p.tecla("KeyP");
+  const [ultimo] = p.juego.sonido.musica.gain.pasos.toSorted(([, a], [, b]) => b - a);
+  assert.equal(ultimo[0], 0, "ni pausar en cuanto empieza");
+});
+
+test("todo lo que suena llega a las bocinas, con eco, y pasa por el volumen: apagarlo calla todo", async () => {
+  const p = await empieza(), { salida, musica } = p.juego.sonido, [{ destination }] = p.contextos;
+  toca(p);
+  solo(p, 2000);
+  // los nodos por los que pasa; `cerrado`: el que no deja pasar
+  const camino = (n, cerrado) => n === cerrado ? [] : [n, ...(n.salidas ?? []).flatMap(q => camino(q, cerrado))];
+  assert.ok(p.notas.some(n => camino(n.nodo).includes(musica)) && p.notas.some(n => !camino(n.nodo).includes(musica)));
+  for (const { nodo } of p.notas){
+    assert.ok(camino(nodo).includes(destination));
+    assert.ok(!camino(nodo, salida).includes(destination));
+    const eco = camino(nodo).find(n => n.tipo === "Delay");
+    assert.ok(eco.delayTime.value > .2 && camino(eco).includes(destination));
+  }
+});
+
+test("al chocar, la canción se oye tapada; al regresar el tiempo o empezar otra vez, clara", async () => {
+  const p = await empieza(), { frequency } = p.juego.sonido.tapa, choca = replays => {
+    g(p).replays = replays;
+    pon(p, "cono");
+    hasta(p, "golpe");
+    assert.ok(frequency.value < 500);
+  };
+  assert.ok(frequency.value > 5000);
+  choca(1);
+  hasta(p, "corre");
+  assert.ok(frequency.value > 5000);
+  choca(0);
+  hasta(p, "fin");
+  p.avanzar(1000);
+  toca(p);
+  assert.ok(frequency.value > 5000);
 });
 
 test("M y el botón callan todo, se recuerda, y el botón dice cómo está", async () => {
@@ -1095,6 +1255,10 @@ test("ninguna nota truena: todas empiezan y terminan en silencio, y ninguna satu
     assert.ok(v1 < .001 && t1 > n.t + .02 && t1 <= n.fin, `${aviso}: termina en ${v1}`);
     assert.ok(alto > .004 && alto <= .5, `${aviso}: ${alto}`);
     assert.ok(pasos.every(([, t], i) => !i || t >= pasos[i - 1][1]), aviso);
+    assert.ok(n.fin < t1 + .1, `${aviso}: se apaga al terminar`);
+    if (n.tipo !== "BufferSource") continue;
+    assert.ok(n.nodo.buffer.getChannelData().some(v => v > .5), `${aviso}: el aire trae ruido`);
+    assert.equal(n.nodo.hacia.frequency.pasos.length, 2, `${aviso}: y su filtro va de un tono a otro`);
   }
 });
 
@@ -1127,6 +1291,7 @@ test("la batería marca el compás, y la melodía avanza y da la vuelta", async 
   assert.deepEqual(golpes(filtro("bandpass")), [4, 12], "tarola");
   assert.deepEqual(golpes(filtro("highpass")), [0, 2, 4, 6, 8, 10, 12, 14], "platillo");
   assert.deepEqual(golpes(n => n.nodo.type === "triangle" && n.f < 200), [0, 6, 8, 14], "bajo");
+  assert.deepEqual(golpes(n => n.nodo.hacia.gain.pasos?.some(([v]) => v === .045)), [2, 6, 10, 14], "acordes");
   const vuelta = v => L.filter(n => Math.floor(Math.round((n.t - inicio) / paso) / 128) === v && n.f).map(n => Math.round(n.f));
   assert.ok(new Set(vuelta(0)).size > 30, "no se queda en la misma nota");
   assert.deepEqual(vuelta(1), vuelta(0));
@@ -1138,6 +1303,7 @@ test("la canción lleva el ritmo, y al quitar la pausa sigue donde iba", async (
     solo(p, 3200);
     if (pausa){ p.tecla("KeyP"); p.avanzar(2000); p.tecla("KeyP"); }
     solo(p, 8000);
+    assert.ok(p.notas.every(n => n.t >= n.pedida), "nada se pide tarde: sonaría todo de golpe");
     return p.notas.filter(n => n.tipo === "Oscillator" && n.nodo.hacia.hacia === musica);
   };
   const corrida = await cancion(false), dieciseisavo = 60 / 108 / 4;

@@ -56,6 +56,7 @@ test("al girar el celular a media partida, la ventana queda otra vez a la vista;
 test("«Dejar de jugar» regresa la demostración y calla la música", async () => {
   const p = await abrir("index.html");
   p.avanzar(500);
+  p.clic("#pausa");
   p.clic("#juega");
   p.avanzar(2000);
   p.clic("[data-j=salir]");
@@ -66,7 +67,7 @@ test("«Dejar de jugar» regresa la demostración y calla la música", async () 
   assert.equal(estado(p), "corre");
   assert.ok(p.seVe(p.uno(".mando")));
   assert.equal(p.activo, p.uno("#juega"));
-  assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "false");
+  assert.equal(p.uno("#pausa").getAttribute("aria-pressed"), "false", "aunque la hubieran pausado antes de jugar");
   assert.equal(p.notas.length, notas);
   assert.equal(p.brincos, 0);
 });
@@ -87,6 +88,7 @@ test("la pausa de la demostración la detiene, junto con el último minuto, y la
   assert.equal(boton.getAttribute("aria-pressed"), "false");
   assert.equal(estado(p), "corre");
   assert.notDeepEqual(barras(p), quietas);
+  assert.equal(p.contextos.length, 0, "la demostración no toca el sonido");
 });
 
 test("a quien pide menos movimiento, la demostración lo espera en pausa y con el cuadro ya pintado", async () => {
@@ -106,6 +108,7 @@ test("a quien pide menos movimiento, la demostración lo espera en pausa y con e
 test("el último minuto son 60 barras: cada segundo entra una por la derecha y sale la más vieja", async () => {
   const p = await abrir("index.html"), antes = barras(p);
   assert.equal(antes.length, 60);
+  assert.ok(p.uno("#barras").children.every((b, n) => b.style["--n"] === n), "se prenden en orden");
   for (const h of antes) assert.ok(h >= 20 && h <= 100, h);
   p.avanzar(1008);
   assert.deepEqual(barras(p).slice(0, 59), antes.slice(1));
@@ -113,6 +116,7 @@ test("el último minuto son 60 barras: cada segundo entra una por la derecha y s
   const nuevas = barras(p);
   for (const h of nuevas) assert.ok(h >= 20 && h <= 100, h);
   assert.ok(Math.max(...nuevas) > Math.min(...nuevas) + 20, "las barras suben cuando pasa algo en el juego");
+  assert.equal(Math.min(...nuevas), 24, "y bajan cuando no pasa nada");
 });
 
 test("«Guardar replay» avisa en el idioma de la página, enseña el cuadro que guardó y se va solo", async () => {
@@ -155,6 +159,7 @@ test("al guardar, el cuadro vuela hasta quedar justo en la foto del aviso, y el 
     p.avanzar(500);
     p.clic("#guarda");
     const vuela = p.uno(".vuela"), [{ cuadros }] = vuela.animaciones, lienzo = p.uno("#juego canvas");
+    assert.equal(foto.style.visibility, "hidden", "la foto aparece cuando llega");
     assert.equal(cuadros[0].transform, "none");
     const [x, y, escala] = cuadros[1].transform.match(/-?[\d.]+(?=px|\))/g).map(Number);
     const casi = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} y ${b}`);
@@ -192,6 +197,10 @@ test("«Siempre visible»: la chinche pasa la ventana adelante o atrás", async 
   fijo.checked = true;
   fijo.dispara("change");
   assert.ok(!atras());
+  // Firefox recuerda cómo la dejaste al recargar la página
+  const otra = await abrir("index.html", { cambiar: html => html.replace(/(<input[^>]*id="fijo"[^>]*) checked/, "$1") });
+  assert.equal(otra.uno("#fijo").checked, false);
+  assert.ok(otra.uno("#encimadas").classList.contains("atras"));
 });
 
 test("arrastrar no selecciona el texto de la página: en Firefox, además, la página se iba sola", async () => {
@@ -215,15 +224,23 @@ test("«Ventana mini»: sigue al dedo y se acomoda en la esquina más cercana; u
   dedo("pointerdown", 300, 300);
   dedo("pointermove", 280, 290);
   assert.equal(lugar(), "-20px -10px");
+  assert.equal(flota.dedo, 1, "aunque el dedo se salga de ella");
   assert.ok(flota.classList.contains("agarrada"));
   dedo("pointerup", 280, 290);
   assert.equal(lugar(), "0px 0px");
   assert.ok(!flota.classList.contains("agarrada"));
+  dedo("pointermove", 200, 200);
+  assert.equal(lugar(), "0px 0px", "ya suelta, no sigue a nadie");
   dedo("pointerdown", 300, 300);
   dedo("pointermove", 190, 200);
   dedo("pointermove", 190, 200, 0);   // hay celulares que mandan dos en el mismo instante
   dedo("pointerup", 190, 200);
   assert.equal(lugar(), "-140px -152px", "arriba a la izquierda, debajo del texto");
+  p.ventana("resize");
+  assert.equal(lugar(), "0px 0px", "si cambia la pantalla, vuelve a su esquina");
+  dedo("pointerdown", 300, 300);
+  dedo("pointermove", 190, 200);
+  dedo("pointerup", 190, 200);
   dedo("pointerdown", 100, 100);
   dedo("pointermove", 140, 102, 40);
   assert.equal(lugar(), "-100px -150px", "al agarrarla otra vez no brinca");
@@ -233,8 +250,6 @@ test("«Ventana mini»: sigue al dedo y se acomoda en la esquina más cercana; u
   dedo("pointermove", 100, 130, 40);
   dedo("pointerup", 100, 130);
   assert.equal(lugar(), "0px 0px", "con impulso hacia abajo");
-  p.ventana("resize");
-  assert.equal(lugar(), "0px 0px");
   texto.offsetTop = 230;
   dedo("pointerdown", 100, 100);
   dedo("pointermove", 90, 100);
