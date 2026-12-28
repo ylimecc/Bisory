@@ -223,7 +223,8 @@ test("un premio se recoge en cuanto lo toca Benny, y no antes", () => {
     return g.huesos === 1;
   };
   // las patas de atrás, el hocico y las orejas
-  for (const [x, y, dx = 0, dy = 0] of [[-38, 20, -1], [52, 57, 1], [26, 70, 0, 1]].map(L => L.map((v, i) => i < 2 ? enMetros(v) : v))) {
+  for (const [X, Y, dx = 0, dy = 0] of [[-38, 20, -1], [52, 57, 1], [26, 70, 0, 1]]) {
+    const [x, y] = [X, Y].map(enMetros);
     assert.ok(recoge(x, y), `a ${x} y ${y} m`);
     assert.ok(!recoge(x + dx, y + dy), `a ${x + dx} y ${y + dy} m`);
   }

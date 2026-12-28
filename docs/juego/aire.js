@@ -1,6 +1,6 @@
 /* Lo que flota en cada mundo: hojas, luciérnagas, nieve o lluvia.
-   Dónde va cada cosa depende solo del tiempo y de la cámara: así se pueden ver dos mundos a la vez y, cuando el tiempo
-   regresa, todo vuela al revés. */
+   Dónde va cada cosa depende solo del tiempo y de la cámara: así se pueden ver dos mundos a la vez y, cuando el
+   tiempo regresa, todo vuela al revés. */
 import { cuadro, dado, modulo } from "./cuentas.js";
 
 const MARGEN = 6;   // pixeles afuera de la pantalla: ahí aparecen y desaparecen

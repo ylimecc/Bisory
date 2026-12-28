@@ -14,7 +14,8 @@ test("cada pixel sale cuadrado y parejo; donde no cabe ni el doble, se pinta má
     assert.ok(Math.abs(parseFloat(style.height) * densidad / height - k) < 1e-9, `${donde}: cuadrados`);
     for (const [mide, caja] of [[style.width, ancho], [style.height, alto]])
       assert.ok(parseFloat(mide) >= caja - 1e-9 && parseFloat(mide) < caja + 8, `${donde}: ${mide} tapan ${caja}`);
-    if (style.imageRendering === "pixelated") assert.ok(Math.abs(k - Math.round(k)) < 1e-9 && k >= 2, `${donde}: ${k} exactos`);
+    if (style.imageRendering === "pixelated")
+      assert.ok(Math.abs(k - Math.round(k)) < 1e-9 && k >= 2, `${donde}: ${k} exactos`);
     else assert.ok(k < 1, `${donde}: se reduce, no se amplía borroso`);
     assert.equal(p.pista.imageSmoothingEnabled, false);
     solo(p, 32);
@@ -41,14 +42,14 @@ test("el paisaje llena la pantalla sin huecos en los cuatro mundos, también al 
       const mundo = i % 4;
       efectos.sacude = 1;
       retrato(p, { mundo, x: 100 + i * 7.3 }, { dt: .016 });
-      const L = piezas(p).filter(d => d.hoja === MUNDOS[mundo].clave), de = n => L.filter(d => d.nombre === n);
-      for (const n of Object.keys(HOJAS[MUNDOS[mundo].clave]).filter(n => n !== "sol"))
-        assert.ok(alcanza(de(n)) >= ancho, `${donde}: ${n} de ${MUNDOS[mundo].clave} llega a ${alcanza(de(n))} de ${ancho}`);
+      const { clave } = MUNDOS[mundo], L = piezas(p).filter(d => d.hoja === clave), de = n => L.filter(d => d.nombre === n);
+      for (const n of Object.keys(HOJAS[clave]).filter(n => n !== "sol"))
+        assert.ok(alcanza(de(n)) >= ancho, `${donde}: ${n} de ${clave} llega a ${alcanza(de(n))} de ${ancho}`);
       const [cielo] = de("cielo"), [suelo] = de("suelo"), [sol] = de("sol");
       assert.ok(cielo.y <= 0, `${donde}: el cielo empieza en ${cielo.y}`);
       assert.ok(suelo.y < cielo.y + cielo.alto, `${donde}: del cielo al suelo no hay hueco`);
       assert.ok(suelo.y + suelo.alto >= alto, `${donde}: el suelo llega a ${suelo.y + suelo.alto} de ${alto}`);
-      assert.ok(sol.x > 0 && sol.x + sol.ancho < ancho && sol.y + sol.alto / 2 < suelo.y, `${donde}: el sol va en el cielo`);
+      assert.ok(sol.x > 0 && sol.x + sol.ancho < ancho && medio(sol)[1] < suelo.y, `${donde}: el sol va en el cielo`);
     }
   }));
 
@@ -77,13 +78,14 @@ test("cada obstáculo y Benny se pintan donde chocan, en cualquier pantalla", ()
     if (i % 5) continue;
     const { camara, piso, ancho } = p.juego.pintor, partida = g(p), L = piezas(p);
     const tapa = (es, [x, y, w, h], suelo) => {   // la caja, dentro de lo que ocupa el dibujo
-      const [izq, der, abajo, arriba] = [x * METRO - camara, (x + w) * METRO - camara, piso - y * METRO, piso - (y + h) * METRO],
-        S = L.filter(es);
+      const izq = x * METRO - camara, der = izq + w * METRO, abajo = piso - y * METRO, arriba = abajo - h * METRO;
+      const S = L.filter(es);
       return S.length && izq >= Math.min(...S.map(d => d.x)) - 1 && der <= Math.max(...S.map(d => d.x + d.ancho)) + 1
         && arriba >= Math.min(...S.map(d => d.y)) - 1 && abajo <= Math.max(suelo, ...S.map(d => d.y + d.alto)) + 1;
     };
     for (const o of partida.cosas.filter(o => !o.roto && o.x * METRO - camara < ancho)){
-      const [w, h] = CAJAS[o.tipo], cerca = d => d.nombre.startsWith(o.tipo) && Math.abs(medio(d)[0] - o.x * METRO + camara) < 3;
+      const [w, h] = CAJAS[o.tipo], X = o.x * METRO - camara;
+      const cerca = d => d.nombre.startsWith(o.tipo) && Math.abs(medio(d)[0] - X) < 3;
       assert.ok(tapa(cerca, [o.x - w / 2, o.y, w, h], 0), `${o.tipo} en ${donde}`);
       vistos.add(o.tipo);
     }

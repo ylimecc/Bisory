@@ -13,9 +13,9 @@ const ORILLA = 9;                                        // pixeles que se mece,
 const abre = ruta => { const i = new Image(); i.src = ruta; return i.decode().then(() => i); };
 const espera = segundos => new Promise(listo => { setTimeout(listo, segundos * 1000); });
 
-/* Cuántos pixeles de la pantalla mide uno del dibujo, para una caja de a por b. Es un número entero, para que todos queden
-   cuadrados y parejos: el mayor con el que cabe un salto y se ve bastante camino. En una caja muy ancha crece antes
-   que alejarse, y en una muy alta, para que alcance el cielo. Donde no cabe ni el doble, el que quede justo. */
+/* Cuántos pixeles de la pantalla mide uno del dibujo, para una caja de a por b. Es un número entero, para que todos
+   queden cuadrados y parejos: el mayor con el que cabe un salto y se ve bastante camino. En una caja muy ancha crece
+   antes que alejarse, y en una muy alta, para que alcance el cielo. Donde no cabe ni el doble, el que quede justo. */
 function escala(a, b) {
   let k = Math.max(Math.floor(Math.min(b / 262, a / 300)), Math.ceil(b / 655));
   while (a / k > 900 && b / (k + 1) >= 236) k++;
@@ -32,12 +32,13 @@ export class Pintor {
   }
 
   /* ---------- imágenes ---------- */
-  async #abreMundo(i) { this.#paisajes[i] = new Paisaje(MUNDOS[i], await abre(`${this.ruta}${MUNDOS[i].clave}.webp`)); }
+  async #abreMundo(i) { this.#paisajes[i] = new Paisaje(MUNDOS[i], await abre(this.ruta + MUNDOS[i].clave + ".webp")); }
   /* Abre lo necesario para empezar. Si algo no llega, lo vuelve a pedir, cada vez con más calma: en cuanto
      regresa la señal, el juego aparece solo. */
   async prepara(segundos = 1) {
     try {
-      const [benny, cosas] = await Promise.all([...["benny", "cosas"].map(n => abre(`${this.ruta}${n}.webp`)), this.#abreMundo(0)]);
+      const [benny, cosas] = await Promise.all([abre(this.ruta + "benny.webp"), abre(this.ruta + "cosas.webp"),
+        this.#abreMundo(0)]);
       this.#benny = new Benny(benny);
       this.#cosas = cosas;
     } catch {
@@ -108,10 +109,12 @@ export class Pintor {
   #portal({ X, orilla }) {
     if (!orilla) return;
     const c = this.ctx, t = this.efectos.tiempo;
-    for (const [x, y] of orilla) for (const [color, dx, ancho] of [[y % 2 ? "#ffffff" : "#8ff0ff", -1, 2], ["#33b5d9", -2, 1],
-      ["#f2503f", 1, 1]]) {
-      c.fillStyle = color;
-      c.fillRect(x + dx, y, ancho, 3);
+    for (const [x, y] of orilla) {
+      const luces = [[y % 2 ? "#ffffff" : "#8ff0ff", -1, 2], ["#33b5d9", -2, 1], ["#f2503f", 1, 1]];
+      for (const [color, dx, ancho] of luces) {
+        c.fillStyle = color;
+        c.fillRect(x + dx, y, ancho, 3);
+      }
     }
     for (let i = 0; i < 16; i++) {   // chispas que salen de la orilla
       const u = modulo(t * (.5 + i % 4 * .2) + i * .37, 1), lejos = 3 + u * 26;
@@ -126,7 +129,8 @@ export class Pintor {
   /* ---------- lo que se toca ---------- */
   /* Lo que se esquiva va con sus colores plenos, sin la luz del mundo, y respira: su parte de arriba baja un pixel. */
   #estorbo({ tipo, x: m, roto }, X, Y) {
-    const c = this.ctx, t = this.efectos.tiempo, [x, y, w, h] = COSAS[tipo], corte = Math.round(h * .6), izq = X - (w >> 1);
+    const c = this.ctx, t = this.efectos.tiempo;
+    const [x, y, w, h] = COSAS[tipo], corte = Math.round(h * .6), izq = X - (w >> 1);
     if (!roto) {
       c.fillStyle = "rgba(20,8,28,.42)";
       c.fillRect(izq - 3, Y - 1, w + 6, 2);

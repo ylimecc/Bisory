@@ -1,4 +1,5 @@
-/* Qué pintó Benny Runner en este cuadro, con el nombre de cada dibujo. Las medidas van en pixeles del dibujo: 37 por metro. */
+/* Qué pintó Benny Runner en este cuadro, con el nombre de cada dibujo.
+   Las medidas van en pixeles del dibujo: 37 por metro. */
 "use strict";
 const assert = require("node:assert/strict");
 const { empieza, olvida } = require("./jugar.js");
@@ -6,8 +7,10 @@ const { BENNY, COSAS, PAISAJES } = require("../docs/juego/hojas.js");
 
 // cada hoja, con el lugar de cada uno de sus dibujos
 const HOJAS = { benny: BENNY, cosas: COSAS };
-for (const [mundo, { capas, ...sueltas }] of Object.entries(PAISAJES))
-  HOJAS[mundo] = Object.fromEntries([...Object.entries(sueltas), ...capas.map((c, i) => ["capa" + i, c])].map(([n, q]) => [n, q.de]));
+for (const [mundo, { capas, ...sueltas }] of Object.entries(PAISAJES)){
+  const todas = { ...sueltas, ...Object.fromEntries(capas.map((c, i) => ["capa" + i, c])) };
+  HOJAS[mundo] = Object.fromEntries(Object.entries(todas).map(([n, q]) => [n, q.de]));
+}
 /* De qué imagen de docs/ salió un dibujo, aunque pase por varios lienzos. */
 const origen = imagen => imagen.src ?? origen(imagen.lienzo.pintado[0].imagen);
 const enChico = (p, { recorte, ...d }) => {   // de pixeles del lienzo a pixeles del dibujo
@@ -32,7 +35,8 @@ const cuadro = (p, ms = 16) => {
 /* Pinta un momento suelto, sin que la partida avance. */
 const retrato = (p, vista = {}, { dt = 0, estado = "corre" } = {}) => {
   olvida(p);
-  p.juego.pintor.pinta({ estado, vista: { ...p.juego.partida.vista, cosas: [], premios: [], portal: Infinity, ...vista } }, dt);
+  const { vista: ahora } = p.juego.partida;
+  p.juego.pintor.pinta({ estado, vista: { ...ahora, cosas: [], premios: [], portal: Infinity, ...vista } }, dt);
 };
 const medio = d => [d.x + d.ancho / 2, d.y + d.alto / 2];
 // hasta dónde llega, sin huecos desde la orilla izquierda, lo que pintan estos dibujos

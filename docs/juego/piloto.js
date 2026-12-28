@@ -1,4 +1,4 @@
-/* El piloto automático: juega la demostración de la portada y, en las pruebas, comprueba que siempre se puede pasar. */
+/* El piloto automático: juega la demostración de la portada y, en las pruebas, revisa que siempre se pueda pasar. */
 import { SALTO, salta } from "./reglas.js";
 
 // segundos entre que decide brincar y llega a lo más alto; despega en el cuadro siguiente

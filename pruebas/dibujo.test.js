@@ -37,13 +37,14 @@ test("Benny va delante del paisaje, de lo que vuela y de los obstáculos; las so
   for (const [mundo, { clave, aire }] of MUNDOS.entries()){
     retrato(p, { mundo, cosas: [{ tipo: "hidrante", x: g(p).x + 4, y: 0, vx: 0 }] });
     const [cosa] = piezas(p, "hidrante"), [b] = benny(p), { piso } = p.juego.pintor,
-      fondo = piezas(p).filter(d => d.hoja === clave && d.nombre !== "frente"), vuela = trazos(p).filter(t => aire.colores.includes(t.color));
+      fondo = piezas(p).filter(d => d.hoja === clave && d.nombre !== "frente"),
+      vuela = trazos(p).filter(t => aire.colores.includes(t.color));
     assert.ok(vuela.length > 10, `algo vuela en ${clave}`);
     for (const d of [...fondo, ...vuela]) assert.ok(d.turno < cosa.turno, `${clave}: nada tapa lo que se esquiva`);
     assert.ok(cosa.turno < b.turno);
     for (const d of [cosa, b]){
-      const sombra = trazos(p).filter(t => t.turno < d.turno && String(t.color).startsWith("rgba(20,8,28") && t.x < medio(d)[0]
-        && t.x + t.ancho > medio(d)[0]);
+      const [centro] = medio(d), sombra = trazos(p).filter(t => t.turno < d.turno
+        && String(t.color).startsWith("rgba(20,8,28") && t.x < centro && t.x + t.ancho > centro);
       assert.ok(sombra.length >= 2 && sombra.every(t => t.y >= piso && t.y < piso + 7), "su sombra va en el camino");
     }
   }
@@ -129,8 +130,8 @@ test("al chocar brinca hacia atrás, cae sentado y ve estrellas; al jugar otra v
   const L = Array.from({ length: 90 }, () => {
     cuadro(p);
     const [b] = benny(p), { nombre } = b, [, , , , izq, arriba] = BENNY[nombre];
-    return { nombre, x: b.x + 1 - izq - sitio, sube: p.juego.pintor.piso - (b.y + 1 - arriba), estrellas: piezas(p, "estrella"), b,
-      sacude: p.juego.pintor.efectos.camara };
+    return { nombre, b, x: b.x + 1 - izq - sitio, sube: p.juego.pintor.piso - (b.y + 1 - arriba),
+      estrellas: piezas(p, "estrella"), sacude: p.juego.pintor.efectos.camara };
   }), brinca = L.filter(q => q.nombre === "golpe0"), sentado = L.filter(q => q.nombre.startsWith("sentado"));
   assert.ok(brinca.length > 25 && brinca.length < 35 && sentado.length > 50, `${brinca.length} y ${sentado.length}`);
   const quietos = brinca.filter(q => !q.sacude[0]);
@@ -140,7 +141,8 @@ test("al chocar brinca hacia atrás, cae sentado y ve estrellas; al jugar otra v
   assert.equal(brinca[0].estrellas.length, 0);
   for (const { estrellas, b } of sentado){
     assert.equal(estrellas.length, 4);
-    for (const e of estrellas) assert.ok(e.x > b.x - 16 && e.x < b.x + b.ancho + 8 && Math.abs(medio(e)[1] - b.y) < 24, "en la cabeza");
+    for (const e of estrellas)
+      assert.ok(e.x > b.x - 16 && e.x < b.x + b.ancho + 8 && Math.abs(medio(e)[1] - b.y) < 24, "en la cabeza");
   }
   assert.ok(new Set(sentado.map(q => q.estrellas[0].x)).size > 15, "dan vueltas");
   assert.equal(new Set(sentado.map(q => q.nombre)).size, 4, "mueve la cabeza");
@@ -163,7 +165,7 @@ test("mientras dura la gracia, Benny late a media luz, sin destellar; luego se q
     const L = alfas(1), valles = L.filter((a, i) => i && a < L[i - 1] && a <= (L[i + 1] ?? 0)).length;
     assert.ok(Math.min(...L) > .35 && Math.min(...L) < .7, "se nota que nada lo tira");
     if (reducido) assert.equal(new Set(L).size, 1, "a quien pide menos movimiento, fijo");
-    else assert.ok(Math.max(...L) > .95 && valles >= 3 && valles <= 6, `late ${valles} veces en 2 segundos: menos de 3 por segundo`);
+    else assert.ok(Math.max(...L) > .95 && valles >= 3 && valles <= 6, `late ${valles} veces en 2 segundos`);
     assert.deepEqual([...new Set(alfas(0))], [1]);
   }
 });
@@ -182,16 +184,19 @@ test("con turbo deja una estela y rayas que pasan hacia atrás; sin turbo, nada 
   retrato(p, { turbo: 3 }, { dt: .016 });
   assert.ok(rayas().filter((t, i) => t.x < antes[i].x).length >= 14);
   const { ancho, alto } = p.juego.pintor, velo = trazos(p).at(-1);
-  assert.deepEqual([velo.x, velo.y, velo.ancho, velo.alto].map(Math.round), [0, 0, ancho, alto], "las orillas se tiñen, de lado a lado");
+  assert.deepEqual([velo.x, velo.y, velo.ancho, velo.alto].map(Math.round), [0, 0, ancho, alto],
+    "las orillas se tiñen, de lado a lado");
 });
 
 test("el paliacate sale siempre de su cuello, ondea hacia atrás, y sentado no se ve", async () => {
-  const p = await empieza(), rojo = () => trazos(p).filter(t => ["#c23030", "#f2503f"].includes(t.color)), formas = new Set();
+  const p = await empieza(), formas = new Set(),
+    rojo = () => trazos(p).filter(t => ["#c23030", "#f2503f"].includes(t.color));
   const revisa = que => {
     const [b] = benny(p).slice(-1), R = rojo();
     if (!b) return;
     if (b.nombre.startsWith("sentado")) return assert.equal(R.length, 0);
-    const [, , , , izq, arriba, nudoX, nudoY] = BENNY[b.nombre], X = b.x + 1 - izq + nudoX, Y = b.y + 1 - arriba + nudoY;
+    const [, , , , izq, arriba, nudoX, nudoY] = BENNY[b.nombre],
+      X = b.x + 1 - izq + nudoX, Y = b.y + 1 - arriba + nudoY;
     assert.equal(R.length, 2);
     for (const t of R){
       assert.ok(Math.abs(t.x + t.ancho - X) < 6 || t.x <= X && t.x + t.ancho >= X, `${que}: pegado al cuello`);
@@ -217,7 +222,8 @@ test("cada mundo le da a Benny su luz y una orilla clara de un pixel", async () 
   for (const [mundo, { luz }] of MUNDOS.entries()){
     retrato(p, { mundo });
     const [{ imagen: { lienzo } }] = benny(p), L = lienzo.pintado, tinte = L.at(-1).imagen.lienzo;
-    assert.deepEqual(L.map(d => [d.x, d.y]), [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]], "la orilla rodea al dibujo, que va encima");
+    assert.deepEqual(L.map(d => [d.x, d.y]), [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]],
+      "la orilla rodea al dibujo, que va encima");
     assert.deepEqual(L[0].imagen.lienzo.trazos.map(t => [t.color, t.alfa, t.mezcla]), [[luz.orilla, 1, "source-atop"]]);
     assert.deepEqual(tinte.trazos.map(t => [t.color, t.alfa, t.mezcla]), [[luz.tinte, luz.fuerza, "source-atop"]]);
   }
@@ -236,8 +242,9 @@ test("las hojas, la nieve y la lluvia caen y se quedan atrás al correr; con men
   for (const mundo of [0, 2, 3]){
     const p = await empieza();
     g(p).mundo = mundo;
-    const foto = (x, dt) => { retrato(p, { mundo, x }, { dt }); return flota(p); }, antes = foto(300, 0), luego = foto(300, .02);
-    const cayeron = luego.filter(([, y], i) => y > antes[i][1]).length, atras = foto(300.3, 0).filter(([x], i) => x < luego[i][0]).length;
+    const foto = (x, dt) => { retrato(p, { mundo, x }, { dt }); return flota(p); };
+    const antes = foto(300, 0), luego = foto(300, .02), cayeron = luego.filter(([, y], i) => y > antes[i][1]).length;
+    const atras = foto(300.3, 0).filter(([x], i) => x < luego[i][0]).length;
     assert.ok(antes.length > 30);
     assert.ok(cayeron > luego.length * .3, `${MUNDOS[mundo].clave}: cayeron ${cayeron} de ${luego.length}`);
     assert.ok(atras > luego.length * .85, `${MUNDOS[mundo].clave}: ${atras} de ${luego.length} se quedan atrás`);
@@ -277,10 +284,9 @@ test("cuando el tiempo regresa todo va al revés: las patas, las hojas, las raya
       rayas.push(trazos(p).filter(t => t.alto === 1 && t.ancho >= 40 && t.color === "#ffffff").map(t => t.x));
       assert.equal(piezas(p, "video").length, reducido ? 0 : 2, "dos franjas corridas, salvo con menos movimiento");
     }
-    const patas = L.filter(n => n.startsWith("corre")).map(n => +n.at(-1)), cambia = patas.filter((n, i) => i && n !== patas[i - 1]
-      && [6, 7, 0].includes((n - patas[i - 1] + 8) % 8) && (n - patas[i - 1] + 8) % 8 !== 0);
-    const adelante = patas.filter((n, i) => i && [1, 2].includes((n - patas[i - 1] + 8) % 8));
-    assert.ok(cambia.length > 5 && adelante.length === 0, `las patas corren al revés: ${patas}`);
+    const patas = L.filter(n => n.startsWith("corre")).map(n => +n.at(-1));
+    const pasos = patas.slice(1).map((n, i) => (n - patas[i] + 8) % 8), cuenta = L => pasos.filter(n => L.includes(n)).length;
+    assert.ok(cuenta([6, 7]) > 5 && cuenta([1, 2]) === 0, `las patas corren al revés: ${patas}`);
     assert.ok(X.filter((x, i) => i && x > X[i - 1]).length > X.length * .8, "el camino va hacia adelante");
     assert.ok(rayas[3].filter((x, i) => x > rayas[2][i]).length >= 14, "y las rayas también");
     p.avanzar(50);
@@ -289,8 +295,8 @@ test("cuando el tiempo regresa todo va al revés: las patas, las hojas, las raya
 });
 
 test("a medio paso, el mundo se ve igual en el mismo instante: por eso el regreso no brinca", async () => {
-  const p = await empieza(), { efectos } = p.juego.pintor, foto = () => JSON.stringify([piezas(p).filter(d => d.hoja === "otono")
-    .map(d => [d.nombre, d.x, d.y]), flota(p)]);
+  const p = await empieza(), { efectos } = p.juego.pintor;
+  const foto = () => JSON.stringify([piezas(p).filter(d => d.hoja === "otono").map(d => [d.nombre, d.x, d.y]), flota(p)]);
   retrato(p, { x: 80 });
   const antes = foto(), { tiempo } = efectos;
   retrato(p, { x: 82 }, { dt: .5 });
@@ -343,7 +349,8 @@ test("con turbo, lo que tocas sale volando y parpadea hasta irse; un ave pisada,
 });
 
 test("el polvo es del color de cada mundo y sale de las patas; las chispas, de donde tocó; todo se acaba solo", async () => {
-  const p = await empieza(), { efectos } = p.juego.pintor, partida = { g: { ...g(p), x: 100, y: 0, v: 12, piso: true } };
+  const p = await empieza(), { efectos } = p.juego.pintor,
+    partida = { g: { ...g(p), x: 100, y: 0, v: 12, piso: true } };
   const suelta = aviso => {
     efectos.particulas.length = 0;
     efectos.avisa(aviso, partida);
@@ -363,9 +370,11 @@ test("el polvo es del color de cada mundo y sale de las patas; las chispas, de d
     assert.ok(L.every(q => q.dx === dx && q.y === dy), aviso);
     assert.ok(new Set(L.map(q => q.color)).size >= 2);
   }
-  const vista = { vista: { ...partida.g, piso: false, vivo: true }, estado: "corre" }, antes = efectos.particulas.map(q => ({ ...q }));
+  const vista = { vista: { ...partida.g, piso: false, vivo: true }, estado: "corre" },
+    antes = efectos.particulas.map(q => ({ ...q }));
   efectos.paso(.05, vista);
-  assert.ok(efectos.particulas.some((q, i) => q.y > antes[i].y) && efectos.particulas.every((q, i) => q.vy < antes[i].vy), "saltan y caen");
+  const { particulas } = efectos;
+  assert.ok(particulas.some((q, i) => q.y > antes[i].y) && particulas.every((q, i) => q.vy < antes[i].vy), "saltan y caen");
   for (let i = 0; i < 60; i++) efectos.paso(1 / 60, vista);
   assert.equal(efectos.particulas.length, 0, "en un segundo no queda nada");
   for (let i = 0; i < 30; i++) efectos.avisa("record", partida);
@@ -422,8 +431,10 @@ test("un golpe sacude la cámara menos de medio segundo; a quien pide menos movi
 });
 
 test("en pausa todo se queda quieto, hasta las nubes", async () => {
-  const p = await empieza(), foto = () => { cuadro(p); return JSON.stringify([...piezas(p).map(d => [d.nombre, d.x, d.y]),
-    ...trazos(p).map(t => [t.x, t.y, t.ancho])]); };
+  const p = await empieza(), foto = () => {
+    cuadro(p);
+    return JSON.stringify([...piezas(p).map(d => [d.nombre, d.x, d.y]), ...trazos(p).map(t => [t.x, t.y, t.ancho])]);
+  };
   p.tecla("KeyP");
   p.avanzar(1000);
   const quieta = foto();

@@ -4,7 +4,8 @@ import { METRO } from "./reglas.js";
 import { cuadro } from "./cuentas.js";
 import { MUNDOS } from "./mundos.js";
 
-const DORADO = ["#fff6e3", "#ffc94f"], ROJO = ["#ffffff", "#ffc94f", "#ff6a55"], PLUMAS = ["#8fa3d1", "#ffffff", "#55628f"];
+const DORADO = ["#fff6e3", "#ffc94f"], ROJO = ["#ffffff", "#ffc94f", "#ff6a55"];
+const PLUMAS = ["#8fa3d1", "#ffffff", "#55628f"];
 const FIESTA = ["#6fe3ff", "#ff7a63", "#ffffff", "#ffc94f"];
 const PATAS = { 2: 20, 5: -32 };   // en qué dibujos del galope pisa, y a cuántos pixeles del centro
 const TOPE = 160;                  // partículas a la vez, para que no se trabe
@@ -40,9 +41,11 @@ export class Efectos {
   /* Polvo del mundo, a dx pixeles de Benny, que sale hacia donde diga vx. */
   polvo(g, n, dx, vx) {
     const { polvo } = MUNDOS[g.mundo];
-    for (let i = 0; i < n; i++)
-      this.#suelta({ x: g.x * METRO + dx + (Math.random() - .5) * 14, y: Math.random() * 3, vx: vx * (.4 + Math.random()),
-        vy: 40 * (.3 + Math.random()), peso: 150, vida: .25 + Math.random() * .35, lado: 3, color: polvo[i % polvo.length] });
+    for (let i = 0; i < n; i++) this.#suelta({
+      x: g.x * METRO + dx + (Math.random() - .5) * 14, y: Math.random() * 3,
+      vx: vx * (.4 + Math.random()), vy: 40 * (.3 + Math.random()), peso: 150,
+      vida: .25 + Math.random() * .35, lado: 3, color: polvo[i % polvo.length],
+    });
   }
   /* Chispas que saltan a dx, dy pixeles de Benny y se van con él. */
   chispas(g, n, dx, dy, colores) {

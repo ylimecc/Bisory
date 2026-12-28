@@ -74,7 +74,8 @@ def main(carpeta):
     ]
     texto = "// Lo escribe arte/arma.py: no se edita a mano.\n"
     for dice, nombre, valor in partes:
-        texto += f"\n// {dice}\nexport const {nombre} = {{\n" + "".join(renglon(k, v) for k, v in valor.items()) + "};\n"
+        renglones = "".join(renglon(k, v) for k, v in valor.items())
+        texto += f"\n// {dice}\nexport const {nombre} = {{\n{renglones}}};\n"
     (JUEGO / "hojas.js").write_text(texto, encoding="utf-8")
 
 

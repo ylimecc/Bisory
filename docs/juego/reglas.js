@@ -76,7 +76,8 @@ export function nueva({ ancho = 17, semilla = 1, record = 0 } = {}) {
     ancho, sembrado: ancho, semilla, record, vivo: true,
     t: 0, x: 0, y: 0, v: V0, vy: 0, piso: true, tecla: false, memoria: 0,
     turbo: 0, gracia: 0, replays: 1, carga: 0, huesos: 0, extra: 0, puntos: 0, cien: 100, rompio: false,
-    mundo: 0, portal: TRAMO, zancada: 0, siembra: V0 * 2.3, pelota: 130, cosas: [], premios: [], choque: null, avisos: [],
+    mundo: 0, portal: TRAMO, zancada: 0, siembra: V0 * 2.3, pelota: 130,
+    cosas: [], premios: [], choque: null, avisos: [],
   };
 }
 export const copia = g => ({
