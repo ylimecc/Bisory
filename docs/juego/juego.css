@@ -114,6 +114,7 @@
 }
 .juego:is([data-estado=lista],[data-estado=pausa],[data-estado=fin]) :is(.j-turbo,.j-letrero) { visibility: hidden; }
 .j-tarjeta h2 { font-size: var(--titulo); line-height: .94; }
+.j-alto { width: fit-content; }   /* solo trae un botón: del ancho de lo que dice */
 /* el más largo, «Te ganó una calabaza», mide 8.08 veces su letra: así cabe siempre en un renglón */
 .j-final h2 { font-size: min(var(--titulo),(var(--tarjeta) - 2*var(--aire))/8.25); }
 .j-tarjeta p { margin-top: 12px; font-size: 16px; line-height: 1.45; text-wrap: pretty; }
@@ -195,7 +196,7 @@
     --tarjeta: calc(100cqw - 80px); --aire: 17px; --titulo: 30px;
     right: 68px; top: 12px; padding-block: 13px 14px; border-radius: 24px;
   }
-  .j-alto { --tarjeta: calc(100cqw - 108px); --titulo: 26px; right: 96px; top: 74px; padding-block: 10px 12px; }
+  .j-alto { --titulo: 26px; right: 96px; top: 74px; padding-block: 10px 12px; }
   /* Benny brinca hasta la altura de los puntos: el turbo se angosta y va a un lado de ellos */
   .j-puntos { height: 38px; padding: 0 11px; }
   .j-puntos b { font-size: 28px; }
