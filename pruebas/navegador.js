@@ -190,22 +190,28 @@ function lienzo(){
     const [[x, x1], [y, y1]] = [0, 1].map(eje => L.map(q => q[eje])).map(v => [Math.min(...v), Math.max(...v)]);
     return { x, y, ancho: x1 - x, alto: y1 - y };
   };
-  const apunta = (lista, datos) => { lista.push({ ...datos, alfa: propio.globalAlpha, recorte, turno: turno++ }); };
+  const apunta = (lista, datos) => {
+    lista.push({ ...datos, alfa: propio.globalAlpha, mezcla: propio.globalCompositeOperation, recorte, turno: turno++ });
+  };
   const degradado = (...args) => {
     finitos("degradado", args);
-    return { colores: [], addColorStop(donde, color){
-      assert.ok(donde >= 0 && donde <= 1);
+    return { colores: [], lugares: [], addColorStop(donde, color){
+      assert.ok(donde >= (this.lugares.at(-1) ?? 0) && donde <= 1);
       assert.match(color, /^(#[\da-f]{6}|rgba\((\d+,){3}[\d.e-]+\))$/);
       this.colores.push(color);
+      this.lugares.push(donde);
     } };
   };
   const rellena = caja => {
     const color = propio.fillStyle;
-    assert.ok(color.colores?.length !== 0, "un degradado sin colores no pinta nada");
+    if (color.colores){
+      assert.deepEqual([color.lugares[0], color.lugares.at(-1)], [0, 1], "un degradado a medias deja una orilla dura");
+      assert.ok(!color.colores.every(c => c.endsWith(",0)")), "un degradado invisible");
+    }
     apunta(trazos, { color, ...caja });
   };
   const propio = {
-    pintado, trazos, textos, globalAlpha: 1, fillStyle: "#000000",
+    pintado, trazos, textos, globalAlpha: 1, fillStyle: "#000000", globalCompositeOperation: "source-over",
     createLinearGradient: degradado,
     createRadialGradient(...a){
       assert.ok(a[2] >= 0 && a[5] >= 0, "radio negativo");
@@ -232,9 +238,12 @@ function lienzo(){
     },
     clip(){ recorte = caja(puntos); },
     get abiertos(){ return guardados.length; },
-    save(){ guardados.push([m, recorte, propio.globalAlpha, propio.fillStyle]); },
+    save(){
+      guardados.push([m, recorte, propio.globalAlpha, propio.fillStyle, propio.globalCompositeOperation]);
+    },
     restore(){
-      [m, recorte, propio.globalAlpha, propio.fillStyle] = guardados.pop() ?? assert.fail("restore de más");
+      [m, recorte, propio.globalAlpha, propio.fillStyle, propio.globalCompositeOperation] = guardados.pop()
+        ?? assert.fail("restore de más");
     },
     setTransform(...a){ finitos("setTransform", a); m = a; },
     translate(x, y){ finitos("translate", [x, y]); por([1, 0, 0, 1, x, y]); },

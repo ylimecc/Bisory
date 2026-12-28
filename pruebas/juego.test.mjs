@@ -97,7 +97,8 @@ test("si nadie brinca, la partida se acaba con un solo golpe", () => {
 });
 test("al chocar se acaba ese instante: un solo golpe, y ya no recoge ni anuncia nada", () => {
   const g = Object.assign(vacia({ record: 5 }), { x: 5.99 });
-  for (const lejos of [1.5, 1.6]) pon(g, "cono", lejos);
+  pon(g, "cono", 1.5);
+  pon(g, "cono", 1.5);   // dos a la vez: el segundo ya no cuenta
   g.premios.push({ tipo: "hueso", x: g.x + .5, y: 1 });
   assert.deepEqual(corre(g, .1), ["golpe"]);
   assert.equal(g.huesos, 0);

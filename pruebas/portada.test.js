@@ -116,7 +116,7 @@ test("el último minuto son 60 barras: cada segundo entra una por la derecha y s
   const nuevas = barras(p);
   for (const h of nuevas) assert.ok(h >= 20 && h <= 100, h);
   assert.ok(Math.max(...nuevas) > Math.min(...nuevas) + 20, "las barras suben cuando pasa algo en el juego");
-  assert.equal(Math.min(...nuevas), 24, "y bajan cuando no pasa nada");
+  assert.equal(Math.min(...nuevas.slice(-20)), 24, "y vuelven a bajar cuando no pasa nada");
 });
 
 test("«Guardar replay» avisa en el idioma de la página, enseña el cuadro que guardó y se va solo", async () => {
