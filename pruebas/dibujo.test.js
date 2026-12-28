@@ -58,6 +58,14 @@ test("la sombra de Benny se queda en el camino y se encoge cuando sube", async (
     return Math.max(...L.map(t => t.ancho));
   }, L = [0, .7, 1.4, 2.1, 2.8].map(sombra);
   assert.ok(L.every((v, i) => !i || v < L[i - 1]) && L.at(-1) > 30, L.join());
+  retrato(p);
+  const filas = trazos(p).filter(t => t.color === "rgba(20,8,28,.3)").toSorted((a, b) => a.y - b.y), [, ancha] = filas;
+  assert.equal(filas.length, 3);
+  for (const [i, t] of filas.entries()){
+    if (i) assert.equal(t.y, filas[i - 1].y + filas[i - 1].alto, "sin huecos ni encimarse");
+    assert.equal(medio(t)[0], medio(ancha)[0]);
+    assert.ok(t === ancha || t.ancho < ancha.ancho, "redonda");
+  }
 });
 
 test("los obstáculos respiran: su parte de arriba baja un pixel y la de abajo no se mueve; con menos movimiento, quietos", async () => {
@@ -122,6 +130,35 @@ test("al saltar se estira, al caer baja las patas, y al tocar el camino dobla la
   assert.ok(cae >= 3 && cae <= 6, `${cae} cuadros`);
 });
 
+/* Un instante suelto de Benny: qué dibujo le toca y cuánto sube sobre el camino. */
+const instante = (p, vista, { golpe = 0, tiempo = 0, estado } = {}) => {
+  Object.assign(p.juego.pintor.efectos, { golpe, tiempo });
+  retrato(p, vista, { estado });
+  const { nombre, x, y, de } = benny(p).at(-1), [X, Y, , , izq, arriba] = BENNY[nombre], { sitio, piso } = p.juego.pintor;
+  assert.deepEqual(de.slice(0, 2), [X - 1, Y - 1], "su dibujo, con un pixel de más para la orilla");
+  return { nombre, corre: x + 1 - izq - sitio, sube: piso - (y + 1 - arriba) };
+};
+test("cada momento tiene su dibujo: subir, caer y parpadear dos veces seguidas", async () => {
+  const p = await empieza();
+  for (const [vy, nombre] of [[9, "salta0"], [5.2, "salta0"], [5, "salta1"], [.5, "salta1"], [-.5, "cae0"], [-6, "cae0"],
+    [-6.3, "cae1"]])
+    assert.deepEqual(instante(p, { piso: false, y: 1, vy }), { nombre, corre: 0, sube: METRO }, `a ${vy}`);
+  const cierra = [];
+  for (let t = .005; t < 6.8; t += .01) cierra.push(instante(p, {}, { tiempo: t, estado: "lista" }).nombre === "parpadea0");
+  assert.equal(cierra.filter((v, i) => v && !cierra[i - 1]).length, 4, "dos veces cada 3.4 segundos");
+  assert.ok(Math.abs(cierra.filter(Boolean).length - 48) <= 2, "un cuarto de segundo en total cada vez");
+});
+
+test("si choca en el aire, cae desde donde iba y termina sentado en el camino", async () => {
+  const p = await empieza();
+  for (const [y, golpe, sube, corre] of [[0, 0, 0, 0], [0, .25, 24, -13], [2, 0, 74, 0], [2, .25, 80, -13], [2, .4, 41, -21],
+    [2, .5, 0, -26], [2, 3, 0, -26]]){
+    const b = instante(p, { vivo: false, piso: !y, y }, { golpe });
+    assert.deepEqual([b.sube, b.corre], [sube, corre], `a ${golpe} s, desde ${y} m`);
+    assert.equal(b.nombre.startsWith("sentado"), golpe >= .5);
+  }
+});
+
 test("al chocar brinca hacia atrás, cae sentado y ve estrellas; al jugar otra vez vuelve a su lugar", async () => {
   const p = await empieza(), { sitio } = p.juego.pintor;
   g(p).replays = 0;
@@ -164,6 +201,8 @@ test("mientras dura la gracia, Benny late a media luz, sin destellar; luego se q
     });
     const L = alfas(1), valles = L.filter((a, i) => i && a < L[i - 1] && a <= (L[i + 1] ?? 0)).length;
     assert.ok(Math.min(...L) > .35 && Math.min(...L) < .7, "se nota que nada lo tira");
+    retrato(p, { gracia: 1 });
+    assert.ok(piezas(p, "frente").every(d => d.alfa === 1), "lo demás se queda firme");
     if (reducido) assert.equal(new Set(L).size, 1, "a quien pide menos movimiento, fijo");
     else assert.ok(Math.max(...L) > .95 && valles >= 3 && valles <= 6, `late ${valles} veces en 2 segundos`);
     assert.deepEqual([...new Set(alfas(0))], [1]);
@@ -178,8 +217,10 @@ test("con turbo deja una estela y rayas que pasan hacia atrás; sin turbo, nada 
   retrato(p, { turbo: 3 });
   const L = benny(p), antes = rayas();
   assert.equal(L.length, 4);
-  assert.ok(L.slice(0, 3).every((d, i) => d.x < L[i + 1].x && d.alfa < (L[i + 1].alfa)), "la estela se va borrando");
-  assert.equal(L[3].alfa, 1);
+  assert.deepEqual(L.map(d => L[3].x - d.x), [42, 28, 14, 0], "la estela va pareja");
+  assert.deepEqual(L.map(d => +d.alfa.toFixed(2)), [.15, .3, .45, 1], "y se va borrando");
+  assert.deepEqual(L.slice(0, 3).map(d => d.imagen.lienzo.trazos.map(t => [t.color, t.alfa])),
+    ["#f2503f", "#33b5d9", "#f2503f"].map(color => [[color, 1]]), "de los colores de Bisory");
   assert.equal(antes.length, 16);
   retrato(p, { turbo: 3 }, { dt: .016 });
   assert.ok(rayas().filter((t, i) => t.x < antes[i].x).length >= 14);
@@ -239,6 +280,14 @@ test("el paliacate nunca se para como antena: al caer ondea en diagonal y, cuand
   assert.ok(regreso.length > 60 && alto(regreso) < 30, `al regresar sube ${alto(regreso)}`);
 });
 
+test("esperando, el paliacate ondea tranquilo; corriendo, más alto, y más mientras más corre", async () => {
+  const p = await empieza(), alto = (v, estado) => Math.max(...Array.from({ length: 150 }, (_, i) => {
+    retrato(p, { v }, { dt: 1 / 60, estado });
+    return i < 60 ? 0 : Math.max(...trazos(p).filter(t => ["#c23030", "#f2503f"].includes(t.color)).map(t => t.alto));
+  })), L = [alto(9, "lista"), alto(9), alto(19)];
+  assert.ok(L[0] >= 12 && L[1] > L[0] + 4 && L[2] > L[1] + 2, L.join());
+});
+
 test("cada mundo le da a Benny su luz y una orilla clara de un pixel", async () => {
   const p = await empieza();
   for (const [mundo, { luz }] of MUNDOS.entries()){
@@ -248,6 +297,8 @@ test("cada mundo le da a Benny su luz y una orilla clara de un pixel", async () 
       "la orilla rodea al dibujo, que va encima");
     assert.deepEqual(L[0].imagen.lienzo.trazos.map(t => [t.color, t.alfa, t.mezcla]), [[luz.orilla, 1, "source-atop"]]);
     assert.deepEqual(tinte.trazos.map(t => [t.color, t.alfa, t.mezcla]), [[luz.tinte, luz.fuerza, "source-atop"]]);
+    for (const { pintado: [hoja], trazos: [color] } of [L[0].imagen.lienzo, tinte]) for (const { x, y, ancho, alto } of [hoja, color])
+      assert.deepEqual([x, y, ancho, alto], [0, 0, hoja.imagen.width, hoja.imagen.height], "la hoja entera, sin correrse");
   }
   retrato(p, { mundo: 0 });
   const [{ imagen }] = benny(p);
@@ -405,6 +456,43 @@ test("el polvo es del color de cada mundo y sale de las patas; las chispas, de d
   assert.equal(efectos.particulas.length, 0, "al regresar el tiempo no queda nada volando");
 });
 
+test("el polvo sale hacia atrás y se riega poco; las chispas saltan para todos lados y siguen a Benny", async () => {
+  const p = await empieza(), { efectos } = p.juego.pintor, partida = { g: { ...g(p), x: 100, y: 1, v: 10, piso: true } };
+  // cientos de partículas: entre qué valores va cada una de sus cuentas
+  const rango = (suelta, cuentas) => {
+    const L = [];
+    for (let i = 0; i < 300; i++){
+      efectos.particulas.length = 0;
+      suelta();
+      L.push(...efectos.particulas);
+    }
+    return Object.fromEntries(Object.entries(cuentas).map(([k, f]) => [k, [Math.min, Math.max].map(m => m(...L.map(f)))]));
+  };
+  const cerca = (medido, esperado) => {
+    for (const [k, [a, b]] of Object.entries(esperado)) for (const [i, v] of [a, b].entries())
+      assert.ok(Math.abs(medido[k][i] - v) <= (b - a) * .08, `${k}: ${medido[k]}, y no ${[a, b]}`);
+  };
+  const POLVO = { lejos: q => q.x - 100 * METRO, alto: q => q.y, vx: q => q.vx, vy: q => q.vy, dura: q => q.vida };
+  const comun = { alto: [0, 3], vy: [12, 52], dura: [.25, .6] };
+  for (const aviso of ["salto", "empieza"])
+    cerca(rango(() => efectos.avisa(aviso, partida), POLVO), { ...comun, lejos: [-51, -37], vx: [-84, -24] });
+  const cae = que => rango(() => {
+    efectos.avisa("cae", partida);
+    efectos.particulas = efectos.particulas.filter(que);
+  }, POLVO);
+  cerca(cae(q => q.x < 100 * METRO), { ...comun, lejos: [-51, -37], vx: [-98, -28] });
+  cerca(cae(q => q.x > 100 * METRO), { ...comun, lejos: [17, 31], vx: [28, 98] });
+  const pisadas = pata => rango(() => {
+    for (const zancada of [0, pata]) efectos.paso(0, { vista: { ...partida.g, vivo: true, zancada }, estado: "corre" });
+  }, POLVO);
+  cerca(pisadas(2), { ...comun, lejos: [13, 27], vx: [-42, -12] });
+  cerca(pisadas(5), { ...comun, lejos: [-39, -25], vx: [-42, -12] });
+  const CHISPA = { vx: q => q.vx - 5 * METRO, vy: q => q.vy - 70, fuerza: q => Math.hypot(q.vx - 5 * METRO, q.vy - 70),
+    dura: q => q.vida, lado: q => q.lado, x: q => q.x - 100 * METRO, y: q => q.y - METRO };
+  cerca(rango(() => efectos.avisa("golpe", partida), CHISPA), { vx: [-150, 150], vy: [-150, 150], fuerza: [40, 150],
+    dura: [.4, .8], lado: [2, 4], x: [46, 46], y: [40, 40] });
+});
+
 test("las chispas se pintan donde van y se encogen hasta desaparecer", async () => {
   const p = await empieza(), { efectos } = p.juego.pintor;
   efectos.particulas = [{ x: g(p).x * METRO + 100, y: 50, vx: 0, vy: 0, peso: 0, t: 0, vida: 1, lado: 4, color: "#123456" }];
@@ -441,11 +529,21 @@ test("al correr levanta polvo en cada zancada, no en cada cuadro; en el aire, no
 /* ---------- la cámara ---------- */
 test("un golpe sacude la cámara menos de medio segundo; a quien pide menos movimiento, nada", async () => {
   for (const reducido of [false, true]){
-    const p = await empieza({ reducido }), L = [];
+    const p = await abre({ reducido }), L = [], lados = [new Set(), new Set()], { efectos } = p.juego.pintor;
+    cuadro(p);
+    assert.ok(efectos.camara.every(v => !v), "al abrir está firme");
+    toca(p);
+    suelta(p);
+    p.avanzar(1200);
     g(p).replays = 0;
     pon(p, "hidrante");
     hasta(p, "golpe");
-    for (let t = 0; t < 560; t += 16){ p.avanzar(16); L.push(p.juego.pintor.efectos.camara.map(Math.abs)); }
+    for (let t = 0; t < 560; t += 16){
+      p.avanzar(16);
+      for (const eje of [0, 1]) lados[eje].add(Math.sign(efectos.camara[eje]) || 0);
+      L.push(efectos.camara.map(Math.abs));
+    }
+    assert.deepEqual(lados.map(s => s.size), reducido ? [1, 1] : [3, 3], "va y viene");
     assert.ok(L.flat().every(v => Number.isInteger(v) && v <= 4), "sin marear, y en pixeles enteros");
     for (const eje of [0, 1]) assert.equal(L.some(v => v[eje] > 1), !reducido);
     assert.ok(L.slice(26).flat().every(v => v === 0), "se acaba pronto");

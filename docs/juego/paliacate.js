@@ -41,7 +41,7 @@ class Punta {
   /* Deja cada punto a su distancia del anterior. El primero no se mueve: es el nudo. */
   #estira() {
     for (let i = 1; i < PUNTOS; i++) {
-      const a = this.puntos[i - 1], q = this.puntos[i], dx = q.x - a.x, dy = q.y - a.y, d = Math.hypot(dx, dy) || 1;
+      const a = this.puntos[i - 1], q = this.puntos[i], dx = q.x - a.x, dy = q.y - a.y, d = Math.hypot(dx, dy);
       const sobra = (d - LARGO) / d, parte = i > 1 ? .5 : 0;
       a.x += dx * sobra * parte;
       a.y += dy * sobra * parte;

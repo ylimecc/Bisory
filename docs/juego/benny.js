@@ -21,7 +21,7 @@ const parado = t => {   // de vez en cuando parpadea dos veces
 };
 const enAire = vy => vy > 5.1 ? "salta0" : vy > 0 ? "salta1" : vy > -6.2 ? "cae0" : "cae1";
 const enPiso = (g, aterriza) => aterriza > 0 ? "aterriza0" : "corre" + cuadro(g.zancada, 8);
-export function pose(g, estado, { golpe, aterriza, tiempo }) {
+function pose(g, estado, { golpe, aterriza, tiempo }) {
   if (!g.vivo) return choque(g, golpe, tiempo);
   const dibujo = estado === "lista" ? parado(tiempo) : g.piso ? enPiso(g, aterriza) : enAire(g.vy);
   return { dibujo, dx: 0, sube: g.y * METRO };
@@ -55,7 +55,7 @@ export class Benny {
 
   paso(dt, g, estado, efectos) {
     const { dibujo, dx, sube } = this.pose = pose(g, estado, efectos), [, , , , , , nudoX, nudoY] = BENNY[dibujo];
-    const viento = !g.vivo ? 26 : estado === "lista" ? 190 + Math.sin(efectos.tiempo * .9) * 60 : 190 + g.v * METRO / 2;
+    const viento = !g.vivo ? 26 : estado === "lista" ? 190 : 190 + g.v * METRO / 2;
     // si se quedara atrás, el paliacate se pararía como antena: al caer un poco, y del todo cuando el tiempo regresa
     this.#paliacate.paso(dt, dx + nudoX, nudoY - Math.round(sube), viento, estado === "regresa" ? 1 : .55);
   }
