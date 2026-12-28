@@ -606,7 +606,8 @@ test("el sol y las nubes van en el cielo, sin salirse, en cualquier pantalla", a
         Math.abs(t.ancho - t.alto) < 1e-6 && t.ancho > .7 * k && t.ancho < 2 * k && typeof t.color === "string");
       assert.equal(redondos.length, 1, "un solo sol, o luna");
       const halo = con(p, MUNDOS[mundo].astro.halo).find(t => t.ancho > 9 * redondos[0].ancho / 2);
-      assert.ok(Math.abs(medio(halo)[0] - medio(redondos[0])[0]) < 1, "con su halo alrededor");
+      for (const eje of [0, 1])
+        assert.ok(Math.abs(medio(halo)[eje] - medio(redondos[0])[eje]) < 1, "con su halo alrededor");
       assert.equal(redondos[0].alfa, 1);
       const [sol] = redondos;
       assert.ok(sol.x > 0 && sol.x + sol.ancho < ancho * 2 && sol.y > 0 && sol.y + sol.alto < base - k);
@@ -643,18 +644,20 @@ test("las hojas, la nieve y las sombras quedan por detrás de lo que se esquiva"
   }
 });
 
-test("la sombra del coche se queda en el camino y se achica cuando Benny sube", async () => {
+test("la sombra del coche se queda en el camino, y se achica y se aclara cuando Benny sube", async () => {
   const p = await empieza(), { k, base } = p.juego.pintor, sombra = () => {
     solo(p, 16);
     cuadro(p);
     const [coche] = piezas(p, "coche"), centro = coche.x + coche.ancho / 2;
-    return p.pista.trazos.filter(t => t.ancho > 5 * t.alto && t.ancho < 4 * k && Math.abs(t.y + t.alto / 2 - base) < .1 * k
-      && Math.abs(t.x + t.ancho / 2 - centro) < .3 * k)[0]?.ancho;
+    const { ancho, color } = p.pista.trazos.find(t => t.ancho > 5 * t.alto && t.ancho < 4 * k
+      && Math.abs(t.y + t.alto / 2 - base) < .1 * k && Math.abs(t.x + t.ancho / 2 - centro) < .3 * k);
+    return { ancho, fuerza: Number(color.colores[0].match(/([\d.]+)\)$/)[1]) };
   };
   const abajo = sombra();
   toca(p);
   const L = Array.from({ length: 12 }, sombra);
-  assert.ok(L.every((w, i) => w < (L[i - 1] ?? abajo)), L.join());
+  for (const que of ["ancho", "fuerza"])
+    assert.ok(L.every((s, i) => s[que] < (L[i - 1] ?? abajo)[que]), que);
 });
 
 test("las llantas ruedan sin patinar: giran justo lo que avanza el coche", async () => {
