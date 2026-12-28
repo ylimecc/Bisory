@@ -157,6 +157,20 @@ test("la pausa detiene todo, también a medio regreso; pulsar la quita y no hace
   pasa(p, 5, { hasta: es("corre") });
   assert.equal(p.estado, "corre");
 });
+test("pausar a medio salto no lo corta: al seguir, Benny llega igual de alto", () => {
+  const cima = pausa => {
+    const { p } = nueva();
+    let alto = 0;
+    p.pulsa();
+    for (let i = 0; i < 80; i++) {
+      if (pausa && i === 8) { p.pausa(); p.suelta(); p.pausa(); }   // soltó la tecla durante la pausa
+      p.paso(DT);
+      alto = Math.max(alto, p.vista.y);
+    }
+    return alto;
+  };
+  assert.equal(cima(true), cima(false));
+});
 test("pulsar mientras choca o regresa no guarda un brinco para después", () => {
   const { p } = nueva();
   p.pulsa();

@@ -41,11 +41,11 @@ export class Partida {
     if (this.estado === "lista" || this.estado === "fin" && this.#reloj >= ESPERA) this.empieza();
     Reglas.salta(this.g);
   }
-  suelta() { if (!this.auto) Reglas.suelta(this.g); }
+  // en pausa no cuenta: el salto que iba a la mitad sigue igual
+  suelta() { if (!this.auto && !this.pausada) Reglas.suelta(this.g); }
   pausa() {
     if (!this.pausada && ["lista", "fin"].includes(this.estado)) return;
     this.pausada = !this.pausada;
-    Reglas.suelta(this.g);
     this.avisa(this.pausada ? "pausa" : "reanuda", this);
   }
   mide(ancho) { this.ancho = ancho; Reglas.ajusta(this.g, ancho); }
