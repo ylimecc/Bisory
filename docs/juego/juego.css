@@ -1,10 +1,10 @@
 /* Lo que va encima del juego. Los tamaños salen del ancho de la caja, no de la ventana: el mismo juego vive en la portada y en la 404. */
 .juego {
   position: relative; overflow: hidden; isolation: isolate; container-type: size;
-  background: linear-gradient(#4a9dfb,#8cc6ff 42%,#e9f5ff);
+  background: linear-gradient(#6d3064,#ab4363 34%,#ec704e 62%,#4a1f55 62%,#2c1530);
   color: var(--crema); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
-.juego>canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .45s; }
+.juego>canvas { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .45s; }
 .juego[data-estado]>canvas { opacity: 1; }
 .juego[data-modo=tuyo] { touch-action: none; cursor: pointer; }
 .juego[data-modo=solo] .j-capa { display: none; }

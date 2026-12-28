@@ -77,7 +77,7 @@ test("sin conexión, cualquier página enseña la 404 y sus archivos salen de la
     assert.match(r.html, /id="juego"/, url);
     assert.equal(r.tipo, "text/html; charset=utf-8");
   }
-  assert.equal((await s.pide("juego/img/hoja.webp")).copia, SITIO + "juego/img/hoja.webp");
+  assert.equal((await s.pide("juego/img/benny.webp")).copia, SITIO + "juego/img/benny.webp");
   assert.equal(await s.pide("img/tira.webp"), "sin tocar", "lo que no se guardó, ni se toca");
 });
 

@@ -27,6 +27,14 @@ const PIEZAS = new RegExp([
 const decodificar = t => t.replace(/&(?:#(\d+)|(\w+));/g, (todo, n, nombre) =>
   n ? String.fromCodePoint(n) : ENTIDADES[nombre] ?? assert.fail("entidad que la prueba no conoce: " + todo));
 
+/* Cuánto mide un .webp sin pérdida: el ancho y el alto van en 14 bits cada uno, después de la firma. */
+function medidas(archivo){
+  const b = fs.readFileSync(archivo);
+  assert.equal(b.toString("latin1", 8, 16) + b[20], "WEBPVP8L47", archivo + " no es un .webp sin pérdida");
+  const n = b.readUInt32LE(21);
+  return { width: (n & 0x3fff) + 1, height: (n >> 14 & 0x3fff) + 1 };
+}
+
 class Nodo {
   // hijos: nodos y textos
   constructor(tag, atributos = {}){
@@ -221,7 +229,10 @@ function lienzo(){
       finitos("drawImage", a);
       assert.ok(imagen.width > 0 && imagen.height > 0, "imagen vacía");
       const de = a.length === 8 ? a.splice(0, 4) : null, [x, y, w = imagen.width, h = imagen.height] = a,
-        [X, Y] = lleva(x, y), [A, B, C, D] = m;
+        [dx, dy, dw, dh] = de ?? [0, 0, 1, 1];
+      assert.ok(dx >= 0 && dy >= 0 && dw > 0 && dh > 0 && dx + dw <= imagen.width + 1e-6 && dy + dh <= imagen.height + 1e-6,
+        `pide ${de}, fuera de la imagen de ${imagen.width} x ${imagen.height}`);
+      const [X, Y] = lleva(x, y), [A, B, C, D] = m;
       apunta(pintado, { imagen, de, x: X, y: Y, ancho: Math.hypot(A, B) * w, alto: Math.hypot(C, D) * h,
         giro: Math.atan2(B, A) });
     },
@@ -357,7 +368,7 @@ class Reloj {
 }
 
 /* Lo que la página encuentra en window. `apunta` es donde queda escrito todo lo que pide. */
-function ventana(raiz, reloj, apunta, { navegador, conexion, ruta, reducido, sinImagen, sinSonido, sinCopia, red }){
+function ventana(raiz, reloj, apunta, { navegador, conexion, ruta, reducido, densidad, sinImagen, sinSonido, sinCopia, red }){
   const id = i => raiz.todos.find(n => n.id === i) ?? null, escucha = (tipo, f) => raiz.addEventListener(tipo, f);
   const observador = tipo => class {
     constructor(avisa){ this.avisa = avisa; }
@@ -381,7 +392,7 @@ function ventana(raiz, reloj, apunta, { navegador, conexion, ruta, reducido, sin
     },
     navigator: { language: navegador, onLine: conexion, serviceWorker },
     location: { hostname: "ylimecc.github.io", pathname: ruta, href: "https://ylimecc.github.io" + ruta },
-    devicePixelRatio: 2,
+    devicePixelRatio: densidad,
     addEventListener: escucha,
     matchMedia: q => ({
       matches: q.includes("reduced-motion") && reducido,
@@ -397,8 +408,7 @@ function ventana(raiz, reloj, apunta, { navegador, conexion, ruta, reducido, sin
       async decode(){
         apunta.abiertas.push(this.src);
         if (sinImagen.test(this.src)) throw new Error("no llegó");
-        assert.ok(fs.existsSync(path.join(DOCS, this.src)), "no existe " + this.src);
-        Object.assign(this, { width: 1400, height: 1250 });
+        Object.assign(this, medidas(path.join(DOCS, this.src)));
       }
     },
     ResizeObserver: observador("tamaño"),
@@ -448,6 +458,7 @@ function vista(raiz, reglas){
 async function abrir(pagina, {
   navegador = "es-MX", conexion = true, reducido = false, semilla = 1,
   ancho = 1000, alto = 560,         // lo que mide el juego
+  densidad = 2,                     // pixeles de la pantalla por cada uno de la página
   ruta = "/Bisory/" + pagina,       // la dirección con la que se llegó
   almacen = new Map(),              // el localStorage de la visita; null: el navegador lo bloquea
   cambiar = html => html,           // edita el HTML antes de abrirlo
@@ -461,7 +472,8 @@ async function abrir(pagina, {
   for (const n of raiz.querySelectorAll(".juego")) Object.assign(n, { clientWidth: ancho, clientHeight: alto });
   const reloj = new Reloj(),
     apunta = { notas: [], contextos: [], pedidos: [], servicios: [], abiertas: [], observadores: [] };
-  const g = ventana(raiz, reloj, apunta, { navegador, conexion, ruta, reducido, sinImagen, sinSonido, sinCopia, red });
+  const g = ventana(raiz, reloj, apunta, { navegador, conexion, ruta, reducido, densidad, sinImagen, sinSonido, sinCopia,
+    red });
   g.window = g;
   for (const [k, value] of Object.entries(g))
     Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });

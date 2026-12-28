@@ -5,9 +5,12 @@ import assert from "node:assert/strict";
 import * as R from "../docs/juego/reglas.js";
 import { Cinta } from "../docs/juego/cinta.js";
 import { piloto } from "../docs/juego/piloto.js";
-import { HOJA } from "../docs/juego/hojas.js";
+import { BENNY, COSAS } from "../docs/juego/hojas.js";
 
-const HZ = 60;
+const HZ = 60, enMetros = pixeles => pixeles / R.METRO;
+/* Lo que puede salir al camino, por mundo. El hidrante sale en todos. */
+const PROPIOS = [["calabazas", "farol", "paloma"], ["brotes", "farol", "paloma"], ["muneco", "petirrojo"],
+  ["basura", "paloma"]], AVES = ["paloma", "petirrojo"], esAve = o => AVES.includes(o.tipo);
 /* Partida sin nada en el camino, para poner a mano lo que se quiere probar. */
 const vacia = (o = {}) => Object.assign(R.nueva({ ancho: 17, semilla: 1, ...o }), { siembra: Infinity });
 /* Corre la partida y devuelve los avisos que dio. */
@@ -45,7 +48,7 @@ test("dejar la tecla hace un salto más alto que un toque, y los dos regresan al
   };
   const largo = salto(false), corto = salto(true);
   assert.ok(largo > corto + .5, `largo ${largo}, corto ${corto}`);
-  assert.ok(corto > R.CAJAS.cono[1] + .15, `el salto corto, de ${corto.toFixed(2)} m, libra un cono`);
+  assert.ok(corto > R.CAJAS.hidrante[1] + .15, `el salto corto, de ${corto.toFixed(2)} m, libra un hidrante`);
 });
 test("el salto llega igual de alto en pantallas de 60, 90 y 144 Hz, y en un equipo que apenas da 20", () => {
   const altos = [20, 60, 90, 144].map(hz => { const g = vacia(); R.salta(g); return pico(g, 1.5, { hz }); });
@@ -81,7 +84,7 @@ test("brincar un poco antes de caer cuenta; en el aire no hay doble salto", () =
 });
 test("un cuadro muy largo, como al volver a la pestaña, no atraviesa obstáculos", () => {
   const g = vacia();
-  pon(g, "cono", 3);
+  pon(g, "hidrante", 3);
   for (let i = 0; i < 8 && g.vivo; i++) R.paso(g, .25);
   assert.equal(g.vivo, false);
 });
@@ -97,14 +100,15 @@ test("si nadie brinca, la partida se acaba con un solo golpe", () => {
 });
 test("al chocar se acaba ese instante: un solo golpe, y ya no recoge ni anuncia nada", () => {
   const g = Object.assign(vacia({ record: 5 }), { x: 5.99 });
-  pon(g, "cono", 1.5);
-  pon(g, "cono", 1.5);   // dos a la vez: el segundo ya no cuenta
+  pon(g, "hidrante", 1.1);
+  pon(g, "hidrante", 1.1);   // dos a la vez: el segundo ya no cuenta
   g.premios.push({ tipo: "hueso", x: g.x + .5, y: 1 });
   assert.deepEqual(corre(g, .1), ["golpe"]);
   assert.equal(g.huesos, 0);
 });
 test("cada obstáculo choca de frente y se libra con un salto a tiempo", () => {
-  for (const [tipo, y] of [["cono", 0], ["hidrante", 0], ["valla", 0], ["paloma", R.PALOMA.baja]]) {
+  for (const tipo of Object.keys(R.CAJAS)) {
+    const y = AVES.includes(tipo) ? R.VUELO.baja : 0;
     const g = vacia();
     pon(g, tipo, 8, y);
     corre(g, 2);
@@ -116,69 +120,87 @@ test("cada obstáculo choca de frente y se libra con un salto a tiempo", () => {
 });
 test("la paloma alta no toca a Benny si sigue de frente; si brinca, choca", () => {
   const g = vacia();
-  pon(g, "paloma", 8, R.PALOMA.alta);
+  pon(g, "paloma", 8, R.VUELO.alta);
   corre(g, 2);
   assert.equal(g.vivo, true);
   let golpes = 0;
   for (let espera = .2; espera < .9; espera += .05) {
     const h = vacia();
-    pon(h, "paloma", 8, R.PALOMA.alta);
+    pon(h, "paloma", 8, R.VUELO.alta);
     let ya = false;
     corre(h, 2, { cada: (h, t) => { if (!ya && t >= espera) { R.salta(h); ya = true; } } });
     golpes += !h.vivo;
   }
   assert.ok(golpes >= 3, `${golpes} golpes`);
 });
-test("choca justo donde empieza y termina cada caja, ni antes ni después", () => {
-  const toca = (tipo, dx, y, benny = {}) => {
-    const g = Object.assign(vacia(), { piso: false, ...benny });
-    pon(g, tipo, dx, y);
+test("choca justo donde empieza y termina el cuerpo de Benny, ni antes ni después", () => {
+  const { alta, baja } = R.VUELO, corre = {}, cae = { piso: false, vy: -1 }, sube = { piso: false, vy: 1 };
+  /* Una cosa, ya casi encima de Benny: ¿choca? Todo va en pixeles del dibujo. */
+  const toca = (tipo, x, y, benny) => {
+    const g = Object.assign(vacia(), benny, { y: enMetros(benny.y ?? 0) });
+    pon(g, tipo, enMetros(x), y);
     R.paso(g, 1e-6);
     return !g.vivo;
   };
-  const [izq, abajo, ancho] = R.COCHE, arriba = R.BENNY[1] + R.BENNY[3];
-  for (const [tipo, [w, h]] of Object.entries(R.CAJAS)) for (const [dentro, d] of [[true, -.01], [false, .01]]) {
-    assert.equal(toca(tipo, izq + ancho + w / 2 + d, 0), dentro, `${tipo} de frente`);
-    assert.equal(toca(tipo, izq - w / 2 - d, 0), dentro, `${tipo} por detrás`);
-    assert.equal(toca(tipo, 0, 0, { y: h - abajo + d, vy: 1 }), dentro, `${tipo} por encima`);
-    assert.equal(toca(tipo, 0, arriba + d), dentro, `${tipo} por arriba de Benny`);
+  const ancho = tipo => R.CAJAS[tipo][0] * R.METRO / 2;
+  for (const d of [-.3, .3]) {   // apenas adentro y apenas afuera
+    const pega = d < 0;
+    for (const [tipo, frente] of [["hidrante", 29], ["calabazas", 29], ["brotes", 29], ["basura", 29], ["farol", 38],
+      ["muneco", 38]]) {
+      assert.equal(toca(tipo, frente + ancho(tipo) + d, 0, corre), pega, `${tipo}: el pecho o, si es alto, la cara`);
+      assert.equal(toca(tipo, -38 - ancho(tipo) - d, 0, corre), pega, `${tipo}: las patas de atrás`);
+      const alto = R.CAJAS[tipo][1] * R.METRO;
+      assert.equal(toca(tipo, 0, 0, { ...sube, y: alto - 24 + d }), pega, `${tipo}: la panza, al subir`);
+      assert.equal(toca(tipo, 28, 0, { ...cae, y: alto - 13 + d }), pega, `${tipo}: las manos, al caer`);
+    }
+    assert.equal(toca("paloma", 48 + ancho("paloma") + d, enMetros(50), corre), pega, "el hocico");
+    assert.equal(toca("paloma", 26, enMetros(70) + enMetros(d), corre), pega, "las orejas");
+    assert.equal(toca("paloma", 29 + ancho("paloma") + d, baja, corre), pega, "la paloma baja, en el pecho");
   }
+  assert.equal(toca("paloma", 26, alta, corre), false, "la paloma alta pasa por arriba");
+  assert.equal(toca("hidrante", 28, 0, { ...sube, y: 30 }), false, "al subir, las manos van recogidas");
 });
 test("en un equipo lento se choca en el mismo lugar que en uno rápido", () => {
   const donde = hz => {
     const g = vacia();
-    pon(g, "cono", 11.3);
+    pon(g, "hidrante", 11.3);
     for (let i = 0; i < 3 * hz && g.vivo; i++) R.paso(g, 1 / hz);
     assert.ok(!g.vivo);
     return g.x;
   }, bien = donde(240);
   for (const hz of [10, 20, 60, 144]) assert.ok(Math.abs(donde(hz) - bien) < .3, `a ${hz} Hz: ${donde(hz)} y ${bien}`);
 });
-test("caer sobre una paloma la libra, rebota y da puntos; con lo demás, o de otra forma, no", () => {
+test("caer sobre un ave la libra, rebota y da puntos; con lo demás, o de otra forma, no", () => {
   const encima = (tipo, benny) => {
-    const g = Object.assign(vacia(), { piso: false, y: 1, vy: -3, ...benny });
-    return { g, o: pon(g, tipo, .5, tipo === "paloma" ? R.PALOMA.baja : 0), avisos: corre(g, .1) };
-  }, { g, o, avisos } = encima("paloma");
-  assert.ok(avisos.includes("rebote"));
-  assert.equal(g.vivo, true);
-  assert.equal(o.roto, true);
-  assert.ok(g.vy > 5, "Benny sube otra vez");
-  assert.ok(o.y < R.PALOMA.baja, "la paloma cae");
-  assert.equal(g.extra, R.PUNTOS.rebote);
-  for (const [que, tipo, benny] of [["un cono no rebota", "cono", {}], ["de subida choca", "paloma", { y: .9, vy: 1 }],
-    ["de lado choca", "paloma", { y: .7 }],
-    ["por debajo choca", "paloma", { y: .2 }]]) assert.equal(encima(tipo, benny).g.vivo, false, que);
+    const g = Object.assign(vacia(), { piso: false, y: 1.1, vy: -3, ...benny });
+    return { g, o: pon(g, tipo, .3, AVES.includes(tipo) ? R.VUELO.baja : 0), avisos: corre(g, .1) };
+  };
+  for (const ave of AVES) {
+    const { g, o, avisos } = encima(ave);
+    assert.ok(avisos.includes("rebote"));
+    assert.equal(g.vivo, true);
+    assert.equal(o.roto, true);
+    assert.ok(g.vy > 5, "Benny sube otra vez");
+    assert.ok(o.y < R.VUELO.baja, "el ave cae");
+    assert.equal(g.extra, R.PUNTOS.rebote);
+  }
+  for (const [que, tipo, benny] of [["un hidrante no rebota", "hidrante", { y: .8 }],
+    ["de subida choca", "paloma", { y: .1, vy: 1 }], ["por debajo choca", "paloma", { y: .3 }],
+    ["corriendo choca", "paloma", { y: 0, vy: 0, piso: true }]]) assert.equal(encima(tipo, benny).g.vivo, false, que);
 });
 test("lo que choca es más chico que lo que se ve, para que nunca se sienta injusto", () => {
-  for (const [tipo, [w, h]] of Object.entries(R.CAJAS))
-    for (const n of tipo === "paloma" ? [0, 1, 2, 3, 4, 5].map(i => "paloma" + i) : [tipo]) {
-      const [, , , , , , a, b] = HOJA[n];
-      assert.ok(w <= a - .2 && h <= b - .15, `${n}: choca ${w} x ${h} y se ve ${a} x ${b}`);
+  for (const [tipo, caja] of Object.entries(R.CAJAS))
+    for (const n of AVES.includes(tipo) ? [0, 1, 2, 3].map(i => tipo + i) : [tipo]) {
+      const [w, h] = caja.map(v => v * R.METRO), [, , ancho, alto] = COSAS[n];
+      assert.ok(w <= ancho - 10 && h <= alto - 8, `${n}: choca ${w} x ${h} y se ve ${ancho} x ${alto}`);
     }
-  const dibujo = n => HOJA[n].slice(4).map(v => v * R.ESCALA), [cx, , cw, ch] = dibujo("coche"),
-    [bx, , bw] = dibujo("benny");
-  assert.ok(R.COCHE[0] > cx + .1 && R.COCHE[0] + R.COCHE[2] < cx + cw - .1 && R.COCHE[3] < ch, "la caja del coche");
-  assert.ok(R.BENNY[0] > bx && R.BENNY[0] + R.BENNY[2] < bx + bw, "la caja de Benny");
+  for (const [nombre, g] of [["corre", { piso: true }], ["salta", { vy: 1 }], ["cae", { vy: -1 }]])
+    for (const [n, [, , ancho, alto, izq, arriba]] of Object.entries(BENNY).filter(([n]) => n.startsWith(nombre)))
+      for (const caja of R.cajas(g)) {
+        const [x, y, w, h] = caja.map(v => v * R.METRO);
+        assert.ok(x > izq + 3 && x + w < izq + ancho - 3 && y + h < -arriba - 3, n);
+        if (!g.piso) assert.ok(y >= -arriba - alto + 3, `${n}: en el aire, la panza y las manos`);
+      }
 });
 
 /* ---------- premios ---------- */
@@ -193,16 +215,18 @@ test("cada hueso se recoge una sola vez; doce llenan la carga y dan un replay, h
   assert.equal(cuantos(avisos, "carga"), 2, "los que sobran no cuentan");
   assert.equal(g.carga, 0, "con los tres llenos ya no se junta más");
 });
-test("un premio se recoge en cuanto lo toca el coche o Benny, y no antes", () => {
+test("un premio se recoge en cuanto lo toca Benny, y no antes", () => {
   const recoge = (dx, y) => {
     const g = vacia();
     g.premios.push({ tipo: "hueso", x: g.x + dx, y });
     R.paso(g, 1e-6);
     return g.huesos === 1;
   };
-  const [izq, , ancho] = R.COCHE, arriba = R.BENNY[1] + R.BENNY[3];
-  for (const [dx, y] of [[izq, .5], [izq + ancho, .5], [0, arriba]]) assert.ok(recoge(dx, y), `a ${dx} y ${y} m`);
-  for (const [dx, y] of [[izq - 1, .5], [izq + ancho + 1, .5], [0, arriba + 1]]) assert.ok(!recoge(dx, y), `a ${dx} y ${y} m`);
+  // las patas de atrás, el hocico y las orejas
+  for (const [x, y, dx = 0, dy = 0] of [[-38, 20, -1], [52, 57, 1], [26, 70, 0, 1]].map(L => L.map((v, i) => i < 2 ? enMetros(v) : v))) {
+    assert.ok(recoge(x, y), `a ${x} y ${y} m`);
+    assert.ok(!recoge(x + dx, y + dy), `a ${x + dx} y ${y + dy} m`);
+  }
 });
 test("los puntos son los metros, más cinco por hueso; cada cien se avisa una vez", () => {
   const g = vacia();
@@ -236,18 +260,18 @@ test("la pelota da el turbo: empuja lo que toca, corre más y al acabar deja un 
   // hasta el último instante de los dos
   for (const [que, avisa] of [["turbo", "empuja"], ["gracia", undefined]]) {
     const q = Object.assign(vacia(), { [que]: .2 });
-    pon(q, "cono", 1);
+    pon(q, "hidrante", 1);
     assert.deepEqual(corre(q, .1), [avisa].filter(Boolean), que);
     assert.equal(q.vivo, true, que);
   }
   const h = vacia();
   h.turbo = .05;
   corre(h, .06);
-  pon(h, "cono", 1);
+  pon(h, "hidrante", 1);
   corre(h, .4);
   assert.equal(h.vivo, true, "recién acabado el turbo no choca");
   corre(h, 2);
-  pon(h, "cono", 3);
+  pon(h, "hidrante", 3);
   corre(h, 1);
   assert.equal(h.vivo, false);
 });
@@ -269,8 +293,9 @@ test("en turbo, los huesos cercanos se vienen con Benny", () => {
 });
 
 /* ---------- el camino ---------- */
+const ANCHOS = [8, 10, 13, 17, 24];   // metros a la vista: de un celular de pie a un monitor ancho
 test("siempre se puede pasar: 100 partidas de 5 minutos sin un solo choque", () => {
-  for (const ancho of [9, 11, 14, 17, 22]) for (const hz of [60, 144]) for (let s = 1; s <= 10; s++) {
+  for (const ancho of ANCHOS) for (const hz of [60, 144]) for (let s = 1; s <= 10; s++) {
     const g = R.nueva({ ancho, semilla: s * 97 + ancho }); corre(g, 300, { hz, cada: piloto });
     assert.ok(g.vivo, `chocó: ancho ${ancho}, ${hz} Hz, semilla ${s}, a los ${g.t.toFixed(1)} s con ${g.choque?.tipo}`);
   }
@@ -291,13 +316,33 @@ function camino({ seg = 150, cada = () => {}, extra = 0, ...o }) {
 const CAMINOS = [9, 14, 22].flatMap(ancho => [1, 2, 3, 4].map(s => ({ ancho, semilla: s * 41 + ancho })));
 const medio = L => L.reduce((s, v) => s + v, 0) / L.length;
 
-test("salen todas las figuras: sueltas, en grupos de dos y de tres, y palomas bajas y altas", () => {
-  const vistas = new Set(CAMINOS.flatMap(o => camino({ ...o, extra: 600 })).map(({ cosas }) =>
-    cosas.map(c => c.tipo + (c.y > 2 ? " alta" : "")).join("+")));
-  assert.deepEqual([...vistas].sort(), ["cono", "cono+cono", "cono+cono+cono", "cono+hidrante", "hidrante",
-    "hidrante+cono+hidrante", "paloma", "paloma alta", "valla"]);
+test("salen todas las figuras: sueltas, en grupos de dos y de tres, y aves bajas y altas; cada mundo pone lo suyo", () => {
+  const vistas = PROPIOS.map(() => new Set());
+  for (const o of CAMINOS) {
+    let mundo = 0;
+    for (const { cosas, donde } of camino({ ...o, extra: 600 })) {
+      while (donde[0] > (mundo + 1) * R.TRAMO) mundo++;
+      if (!cosas[0].vx) vistas[mundo % R.MUNDOS].add(cosas.map(c => c.tipo).join("+"));
+      else for (const alto of ["baja", "alta"]) if (cosas[0].y === R.VUELO[alto]) vistas[mundo % R.MUNDOS].add(alto);
+      for (const c of cosas) if (c.vx) vistas[mundo % R.MUNDOS].add(c.tipo);
+    }
+  }
+  for (const [mundo, propios] of PROPIOS.entries()) {
+    const chico = propios[0], sueltos = propios.filter(t => !AVES.includes(t));
+    assert.deepEqual([...vistas[mundo]].filter(v => !AVES.includes(v)).sort(), ["alta", "baja", "hidrante", ...sueltos,
+      "hidrante+hidrante", "hidrante+hidrante+hidrante", `hidrante+${chico}`, `hidrante+${chico}+hidrante`].sort());
+    assert.ok(vistas[mundo].has(propios.at(-1)), `falta ${propios.at(-1)}`);
+  }
 });
-test("en un grupo nada se encima; entre un grupo y otro hay 0.95 s libres o más, y con más puntos salen más seguido", () => {
+test("nada del mundo que sigue sale antes de su portal; las aves del que se acaba, a lo mucho, lo cruzan volando", () => {
+  for (const o of CAMINOS) camino({ ...o, cada: g => {
+    for (const c of g.cosas) if (!c.roto && c.tipo !== "hidrante") {
+      const mundo = (g.mundo + 5 + Math.floor((c.x - g.portal) / R.TRAMO)) % R.MUNDOS;
+      assert.ok(PROPIOS[mundo].includes(c.tipo) || c.vx, `${c.tipo} en el mundo ${mundo}`);
+    }
+  } });
+});
+test("en un grupo nada se encima; entre un grupo y otro hay 0.9 s libres o más, y con más puntos salen más seguido", () => {
   const espera = extra => {
     const L = [];
     for (const o of CAMINOS) {
@@ -309,7 +354,7 @@ test("en un grupo nada se encima; entre un grupo y otro hay 0.95 s libres o más
         fin = cosas[0].vx ? null : orilla(-1, 1);
       }
     }
-    assert.ok(Math.min(...L) >= .94, `${Math.min(...L)} s`);
+    assert.ok(Math.min(...L) >= .93, `${Math.min(...L)} s`);
     return medio(L);
   };
   const pocos = espera(0), muchos = espera(3000);
@@ -340,14 +385,14 @@ test("los huesos van en arco sobre lo que se brinca y en fila bajo la paloma alt
       else assert.ok(a < b && b < c && c > d && d > e && c > 3, "en arco: el de en medio, en lo más alto del salto");
       if (!cosas[0].vx) assert.ok(Math.abs(cinco[2].x - (donde[0] + donde.at(-1)) / 2) < .01, "al centro del grupo");
       const largo = cinco[4].x - cinco[0].x;
-      assert.ok(largo > 3 && largo < 7, `${largo} m`);
+      assert.ok(largo > 2.7 && largo < 7, `${largo} m`);
     }
   }
   // con cada grupo salen cinco o ninguno y, si hay espacio antes del que sigue, tres más
   const alta = l => l.cosas[0].y > 2, todos = CAMINOS.flatMap(camino);
   for (const L of [todos.filter(alta), todos.filter(l => !alta(l))]) for (const n of [0, 3, 5, 8])
     assert.ok(L.some(l => l.premios.length === n), `de ${n}`);
-  assert.ok(cruces.length > 40);
+  assert.ok(cruces.length > 40, `${cruces.length} cruces`);
   assert.ok(cruces.every(d => Math.abs(d) < .5), `a ${Math.max(...cruces.map(Math.abs)).toFixed(2)} m`);
 });
 test("la pelota sale sola, en lo más alto de un arco, después de los 130 m y muy de vez en cuando", () => {
@@ -379,7 +424,7 @@ function margen(ancho, t, grupo) {
 }
 test("una persona también puede: siempre hay al menos 0.18 s de margen para brincar", () => {
   const vistos = new Map();
-  for (const ancho of [9, 11, 14, 17, 22]) for (let s = 1; s <= 10; s++) {
+  for (const ancho of ANCHOS) for (let s = 1; s <= 10; s++) {
     const g = R.nueva({ ancho, semilla: s * 31 + ancho });
     let hasta = 0;
     corre(g, 200, { cada: g => {
@@ -418,15 +463,15 @@ test("los cuatro mundos llegan en orden y después vuelve el primero", () => {
   assert.deepEqual(orden.slice(0, 5), [0, 1, 2, 3, 0]);
   assert.equal(cuantos(avisos, "mundo"), orden.length - 1);
 });
-test("cerca del marco que cambia de mundo no hay obstáculos", () => {
+test("cerca del portal que cambia de mundo no hay obstáculos", () => {
   for (let s = 1; s <= 30; s++) {
     const g = R.nueva({ ancho: 14, semilla: s });
     corre(g, 60, { cada: g => {
       piloto(g);
       for (const o of g.cosas)
         if (!o.vx && !o.roto)
-          assert.ok(o.x < g.marco - R.LIBRE.antes + 2 || o.x > g.marco + R.LIBRE.despues - 2,
-            `un ${o.tipo} a ${(o.x - g.marco).toFixed(1)} m del marco`);
+          assert.ok(o.x < g.portal - R.LIBRE.antes + 2 || o.x > g.portal + R.LIBRE.despues - 2,
+            `un ${o.tipo} a ${(o.x - g.portal).toFixed(1)} m del portal`);
     } });
   }
 });
@@ -437,7 +482,7 @@ test("al principio salen obstáculos sencillos y ninguno llega antes de dos segu
     corre(g, 9, { cada: g => {
       if (!g.cosas.length) return;
       llega ||= g.t + (g.cosas[0].x - g.x) / g.v;
-      assert.ok(["cono", "hidrante"].includes(g.cosas[0].tipo), g.cosas[0].tipo);
+      assert.ok(["calabazas", "hidrante"].includes(g.cosas[0].tipo), g.cosas[0].tipo);
     } });
     assert.ok(llega >= 2 && llega < 3, `llega a los ${llega.toFixed(2)} s`);
   }
@@ -462,9 +507,9 @@ test("si la ventana cambia de tamaño a media partida, de golpe o poco a poco, s
   }
 });
 test("al cambiar de tamaño solo se vuelve a sembrar lo de adelante, y si cambia muy poco, nada", () => {
-  const g = vacia({ ancho: 17 }), roto = pon(g, "cono", 5, 0, 1), atras = pon(g, "cono", -3);
+  const g = vacia({ ancho: 17 }), roto = pon(g, "hidrante", 5, 0, 1), atras = pon(g, "hidrante", -3);
   roto.roto = true;
-  pon(g, "valla", 9);
+  pon(g, "farol", 9);
   g.premios.push({ tipo: "hueso", x: g.x + 9, y: 1 }, { tipo: "hueso", x: g.x - 3, y: 1 });
   R.ajusta(g, 16.8);
   assert.deepEqual([g.cosas.length, g.premios.length, g.siembra], [3, 2, Infinity]);
@@ -473,7 +518,7 @@ test("al cambiar de tamaño solo se vuelve a sembrar lo de adelante, y si cambia
   assert.deepEqual(g.cosas, [roto, atras]);
   assert.equal(g.premios.length, 1);
   assert.ok(g.siembra > g.x + 12 && g.siembra < g.x + 20, "lo siguiente sale adelante, con tiempo de verlo");
-  pon(g, "cono", 9);
+  pon(g, "hidrante", 9);
   R.ajusta(g, 9.1);
   assert.equal(g.cosas.length, 3, "lo que ya salió con esta medida se queda");
 });
@@ -523,16 +568,16 @@ function aMano(cuadro) {
   for (let i = 0; i < 40; i++) cinta.graba(Object.assign(vacia(), { t: i / 10, tecla: true }, cuadro(i)));
   return cinta.regresa(Object.assign(vacia(), { t: 4, replays: 3 }));
 }
-const enfrente = (lejos, y = 0, mas = {}) => ({ tipo: "cono", x: lejos, y, vx: 0, ...mas });
+const enfrente = (lejos, y = 0, mas = {}) => ({ tipo: "hidrante", x: lejos, y, vx: 0, ...mas });
 test("regresa lo justo: al último momento en el camino y sin nada que brincar enseguida", () => {
   const llega = cuadro => +aMano(cuadro).llega.t.toFixed(1);
   assert.equal(llega(() => ({})), 2.4, "con todo libre, regresa 1.6 s");
   assert.equal(llega(i => ({ piso: i < 20 })), 1.9, "nunca a media altura");
-  // un cono a 0.8 s no da tiempo; a 1 s, sí
+  // un hidrante a 0.8 s no da tiempo; a 1 s, sí
   assert.equal(llega(i => ({ cosas: [enfrente(R.V0 * (i < 15 ? 1 : .8))] })), 1.4);
   assert.equal(llega(i => ({ cosas: i ? [enfrente(4)] : [] })), 0, "aunque sea el primer cuadro");
   // lo que viene volando cuenta desde donde se cruzan
-  assert.equal(llega(i => ({ cosas: [enfrente(9, .6, { tipo: "paloma", vx: i < 12 ? 0 : 2 })] })), 1.1);
+  assert.equal(llega(i => ({ cosas: [enfrente(R.V0 * 1.05, .6, { tipo: "paloma", vx: i < 12 ? 0 : 2 })] })), 1.1);
   for (const [que, o] of [["la paloma alta", enfrente(4, 2.7, { tipo: "paloma" })],
     ["lo que ya salió volando", enfrente(4, 0, { roto: true })], ["lo que quedó atrás", enfrente(-2.5)]])
     assert.equal(llega(() => ({ cosas: [o] })), 2.4, `${que} no estorba`);
@@ -564,15 +609,18 @@ test("lo que viene después de regresar es lo mismo que ya se había visto", () 
     lugares = q => q.cosas.filter(o => !o.vx).map(o => o.x.toFixed(3));
   const antes = lugares(g);
   corre(r, g.t - r.t - 1 / HZ, { cada: r => { r.gracia = 9; } });
-  assert.deepEqual(lugares(r).filter(x => +x > g.x), antes.filter(x => +x > g.x));
+  // lo que apenas venía asomando en el último cuadro no cuenta
+  const cerca = L => L.filter(x => +x > g.x && +x < g.x + g.ancho);
+  assert.ok(cerca(antes).length);
+  assert.deepEqual(cerca(lugares(r)), cerca(antes));
 });
 test("la cinta no se altera si la partida sigue corriendo", () => {
   const g = vacia(), c = new Cinta();
-  pon(g, "cono", 30);
+  pon(g, "hidrante", 30);
   c.graba(g);
-  const x = c.cuadros[0].x, cono = c.cuadros[0].cosas[0];
+  const x = c.cuadros[0].x, cosa = c.cuadros[0].cosas[0];
   corre(g, 1);
   g.cosas[0].x = 0;
   assert.equal(c.cuadros[0].x, x);
-  assert.notEqual(cono.x, 0);
+  assert.notEqual(cosa.x, 0);
 });

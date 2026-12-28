@@ -1,8 +1,9 @@
 /* La cinta del replay: guarda los últimos segundos de la partida y sabe hasta dónde regresar después de un golpe. */
-import { COCHE, copia } from "./reglas.js";
+import { copia } from "./reglas.js";
 
-/* Nada que brincar en los próximos segundos: da tiempo de reaccionar. */
-const despejado = g => g.cosas.every(o => o.roto || o.y > 2 || o.x < g.x + COCHE[0] - 1
+/* Nada que brincar en los próximos segundos: da tiempo de reaccionar. Lo que pasa por arriba y lo que ya quedó atrás
+   no cuentan. */
+const despejado = g => g.cosas.every(o => o.roto || o.y > 2 || o.x < g.x - 2
   || (o.x - g.x) / (g.v + o.vx) >= Cinta.AIRE);
 
 export class Cinta {

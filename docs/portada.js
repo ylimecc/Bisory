@@ -10,7 +10,7 @@ const EMOCION = { salto: 14, hueso: 5, rebote: 30, empuja: 26, pelota: 34, carga
 const pausa = id("pausa"), juega = id("juega");
 let emocion = 0;
 const juego = new Juego(id("juego"), {
-  auto: true, numero: "60", teclado: id("juego"),
+  auto: true, teclado: id("juego"),
   alAvisar: aviso => { emocion += EMOCION[aviso] ?? 0; },
   alSalir: () => { marca(); juega.focus({ preventScroll: true }); },
 });
@@ -49,8 +49,9 @@ let cierra;
 function copia(destino) {
   const { lienzo } = juego.pintor, { width, height } = destino;
   const w = Math.min(lienzo.width, lienzo.height * width / height), h = w * height / width;
-  const x = (lienzo.width - w) * .2, y = (lienzo.height - h) * .7;
-  destino.getContext("2d").drawImage(lienzo, x, y, w, h, 0, 0, width, height);
+  const x = (lienzo.width - w) * .2, y = (lienzo.height - h) * .7, ctx = destino.getContext("2d");
+  ctx.imageSmoothingEnabled = width < w;   // al agrandarlo, cada pixel sigue siendo un cuadrito
+  ctx.drawImage(lienzo, x, y, w, h, 0, 0, width, height);
 }
 /* El cuadro se encoge hasta quedar justo donde va la foto del aviso. */
 function vuela() {

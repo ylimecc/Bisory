@@ -27,14 +27,14 @@ export class Juego {
   /* auto: juega solo, sin marcador ni controles, hasta que alguien pida jugar. teclado: quién oye las teclas.
      alAvisar: para que la página se entere de lo que pasa en la partida.
      alSalir: si está, hay un botón para dejar de jugar. */
-  constructor(caja, { auto = false, numero = "404", ruta = "juego/img/", teclado = window,
+  constructor(caja, { auto = false, ruta = "juego/img/", teclado = window,
     calma = matchMedia("(prefers-reduced-motion: reduce)").matches, alAvisar = () => {}, alSalir } = {}) {
     Object.assign(this, { caja, calma, alAvisar, alSalir });
     if (alSalir) caja.dataset.salida = "";
     const lienzo = document.createElement("canvas");
     lienzo.setAttribute("aria-hidden", "true");
     caja.prepend(lienzo);
-    this.pintor = new Pintor(lienzo, { ruta, numero, calma });
+    this.pintor = new Pintor(lienzo, { ruta, calma });
     this.marcador = new Marcador(caja);
     this.sonido = new Sonido(lee(SONIDO) !== "no");
     this.marcador.sonido(this.sonido.prendido);

@@ -17,21 +17,23 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-from pinta import ARTE, CON_TARJETA
-
+ARTE = Path(__file__).resolve().parent
 DOCS = ARTE.parent / "docs"
 IMG = DOCS / "img"
 NOCHE = "#0a0f18"
 
 # y y vy: altura de Benny y su velocidad hacia arriba. cosas: [tipo, x, y]. huesos: [x, y]. En metros desde Benny.
 ESCENAS = {
-    "parque": dict(mundo=0, y=2.15, vy=2.6, cosas=[["hidrante", .55], ["cono", 7.2]],
-                   huesos=[[1.5, 3.35], [2.4, 2.95], [3.2, 2.2]]),
-    "playa": dict(mundo=1, cosas=[["paloma", 3.1, 2.7]], huesos=[[1.9, .9], [2.7, .9], [3.5, .9], [4.3, .9]]),
-    "nieve": dict(mundo=2, y=1.2, vy=4.6, turbo=4, cosas=[["cono", 2.6], ["cono", 3.7]],
-                  huesos=[[1.7, 2.9], [2.6, 3.3], [3.5, 3.3], [4.4, 2.9]]),
-    "ciudad": dict(mundo=3, cosas=[["hidrante", 5.4]], huesos=[[3.7, 2.4], [4.6, 3.2], [5.5, 3.4], [6.4, 3.2]]),
+    "otono": dict(mundo=0, y=2.1, vy=2.6, cosas=[["hidrante", .3], ["calabazas", 7]],
+                  huesos=[[2, 3.1], [2.9, 3], [3.7, 2.5]]),
+    "bambu": dict(mundo=1, zancada=3, cosas=[["paloma", 3.7, 2.65], ["brotes", 6.4]],
+                  huesos=[[2.4, .9], [3.2, .9], [4, .9]]),
+    "nieve": dict(mundo=2, y=1.5, vy=6, cosas=[["muneco", 2.6], ["muneco", 4.2]],
+                  huesos=[[2.1, 3], [3, 3.5], [3.9, 3.5], [4.8, 3]]),
+    "ciudad": dict(mundo=3, zancada=3, cosas=[["hidrante", 2.7]], huesos=[[1.9, 2.7], [2.7, 3.1], [3.5, 2.7]]),
 }
+LADO = 498, 280            # lo más cerca que se acerca el juego, en pixeles del dibujo
+CERCA = 0, 56, 356, 256    # la tira se ve chica: de cada cuadro lleva solo a Benny y lo que trae enfrente
 
 
 def guarda(im, nombre, **opciones):
@@ -39,8 +41,8 @@ def guarda(im, nombre, **opciones):
     print(f"{(IMG / nombre).stat().st_size / 1024:7.1f} KB  {nombre}  {im.width} x {im.height}")
 
 
-def guarda_webp(im, nombre, calidad):
-    guarda(im, nombre, quality=calidad, method=6)
+def guarda_webp(im, nombre, **opciones):
+    guarda(im, nombre, method=6, **opciones)
 
 
 # ---------- los dibujos ----------
@@ -59,10 +61,10 @@ def centrado(im, lado, fondo):
 
 
 def dibujos(carpeta):
-    guarda_webp(dibujo(carpeta / "bisory icon.png", 920), "benny-asomado.webp", 88)
-    guarda_webp(dibujo(carpeta / "bisory hi.png", 1000), "benny-saluda.webp", 88)
+    guarda_webp(dibujo(carpeta / "bisory icon.png", 920), "benny-asomado.webp", quality=88)
+    guarda_webp(dibujo(carpeta / "bisory hi.png", 1000), "benny-saluda.webp", quality=88)
     logo = carpeta / "bisory icon frame.png"
-    guarda_webp(dibujo(logo, 412), "benny-icono.webp", 88)
+    guarda_webp(dibujo(logo, 412), "benny-icono.webp", quality=88)
     guarda(centrado(dibujo(logo, 156), 180, NOCHE).convert("RGB"), "icono-180.png")
     grande = dibujo(logo, 480)
     centrado(grande, max(grande.size), (0, 0, 0, 0)).save(DOCS / "icon.ico", sizes=[(t, t) for t in (16, 24, 32, 48)])
@@ -84,17 +86,23 @@ def imagen(dato):
     return Image.open(io.BytesIO(base64.b64decode(dato.split(",")[1]))).convert("RGB")
 
 
+def pixelado(foto, veces):
+    """La foto en su tamaño de dibujo, con cada pixel agrandado parejo."""
+    return imagen(foto).resize(LADO, Image.NEAREST).resize((LADO[0] * veces, LADO[1] * veces), Image.NEAREST)
+
+
 def cuadros(navegador, sitio):
     pagina = navegador.new_page()
     pagina.goto(sitio + "/banco.html")
     pagina.wait_for_function("window.listo")
     for mundo, escena in ESCENAS.items():
-        guarda_webp(imagen(pagina.evaluate("a => escena(...a)", [600, 338, escena])), f"cuadro-{mundo}.webp", 82)
-    fotos = pagina.evaluate("a => minuto(...a)", [400, 225, 12])
-    tira = Image.new("RGB", (320 * len(fotos), 180))
+        foto = pagina.evaluate("a => escena(...a)", [*LADO, escena])
+        guarda_webp(pixelado(foto, 3), f"cuadro-{mundo}.webp", lossless=True, quality=100)
+    fotos = [pixelado(foto, 1).crop(CERCA) for foto in pagina.evaluate("a => minuto(...a)", [*LADO, 12])]
+    tira = Image.new("RGB", (fotos[0].width * len(fotos), fotos[0].height))
     for i, foto in enumerate(fotos):
-        tira.paste(imagen(foto).resize((320, 180), Image.LANCZOS), (i * 320, 0))
-    guarda_webp(tira, "tira.webp", 80)
+        tira.paste(foto, (i * foto.width, 0))
+    guarda_webp(tira, "tira.webp", quality=70)
 
 
 def tarjeta(navegador, sitio):
@@ -109,7 +117,7 @@ def main(carpeta):
     servidor = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Servidor, directory=DOCS))
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
     with sync_playwright() as p:
-        navegador = p.chromium.launch(args=CON_TARJETA)
+        navegador = p.chromium.launch()
         for hace in (cuadros, tarjeta):
             hace(navegador, f"http://127.0.0.1:{servidor.server_port}")
         navegador.close()

@@ -1,16 +1,17 @@
 /* Sin conexión, cualquier página de Bisory enseña la 404 con el juego de Benny.
    Con conexión, todo se pide siempre a la red: la copia nunca tapa algo más nuevo.
    VERSION sale del contenido de LISTA. Si cambias uno de esos archivos, las pruebas te dicen la nueva. */
-const VERSION = "42f8939873";
-const MUNDOS = ["parque", "playa", "nieve", "ciudad"], CAPAS = ["montes", "lejos", "medio", "pista"];
+const VERSION = "933b6d6d44";
+const DIBUJOS = ["benny", "cosas", "otono", "bambu", "nieve", "ciudad"];
 const MODULOS = [
-  "cinta", "efectos", "hojas", "juego", "marcador", "mundos", "partida", "piloto", "pintor", "reglas", "sonido",
+  "aire", "benny", "cinta", "cuentas", "efectos", "hojas", "juego", "marcador", "mundos", "paisaje", "paliacate",
+  "partida", "piloto", "pintor", "reglas", "sonido",
 ];
 const LISTA = [
   "404.html", "404.css", "404.js", "base.css", "pagina.js", "icon.ico",
   "fonts/fonts.css", "fonts/big-shoulders-display.woff2", "fonts/geist.woff2",
   "juego/juego.css", ...MODULOS.map(m => `juego/${m}.js`),
-  "juego/img/hoja.webp", ...MUNDOS.flatMap(m => CAPAS.map(c => `juego/img/${m}-${c}.webp`)),
+  ...DIBUJOS.map(n => `juego/img/${n}.webp`),
 ];
 const COPIA = "benny-" + VERSION, urlDe = ruta => new URL(ruta, self.location).href;
 const GUARDADOS = new Set(LISTA.map(urlDe));

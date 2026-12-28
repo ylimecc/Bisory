@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <!-- La abre pagina.py. Pinta cuadros con el mismo juego del sitio. -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="/fonts/fonts.css">
 <canvas id="lienzo"></canvas>
 <script type="module">
 import { Pintor } from "/juego/pintor.js";
@@ -14,28 +13,28 @@ let semilla = 1;
 Math.random = () => (semilla = semilla * 16807 % 2147483647) / 2147483647;
 const lienzo = document.getElementById("lienzo"), foto = () => lienzo.toDataURL("image/png");
 async function abre(ancho, alto) {
-  const p = new Pintor(lienzo, { ruta: "/juego/img/", numero: "60" });
+  const p = new Pintor(lienzo, { ruta: "/juego/img/" });
   await p.prepara();
   await p.abreLosDemas();
-  p.mide(ancho, alto, 2);
+  p.mide(ancho, alto, 1);
   return p;
 }
 
 /* Un instante acomodado a mano. Lo que hay en el camino va en metros desde Benny. */
-window.escena = async (ancho, alto, { mundo, y = 0, vy = 0, turbo = 0, cosas, huesos }) => {
-  const p = await abre(ancho, alto), x = 61.5 + mundo * 9;
+window.escena = async (ancho, alto, { mundo, x = 40, y = 0, vy = 0, turbo = 0, zancada = 0, cosas, huesos }) => {
+  const p = await abre(ancho, alto);
   const g = Object.assign(nueva(), {
-    mundo, x, y, vy, turbo, piso: !y, v: 12, t: 9, marco: 900,
+    mundo, x, y, vy, turbo, zancada, piso: !y, v: 12, t: 9,
     cosas: cosas.map(([tipo, dx, dy = 0]) => ({ tipo, x: x + dx, y: dy, vx: 0 })),
     premios: huesos.map(([dx, dy]) => ({ tipo: "hueso", x: x + dx, y: dy })),
   });
-  for (let i = 0; i < 90; i++) p.pinta({ estado: "corre", vista: g, g, pausada: false }, CUADRO);
+  for (let i = 0; i < 90; i++) p.pinta({ estado: "corre", vista: g }, CUADRO);
   return foto();
 };
 /* Un minuto jugado solo: `cuantos` cuadros, repartidos parejo. */
 window.minuto = async (ancho, alto, cuantos) => {
   const p = await abre(ancho, alto), fotos = [], cada = 3600 / cuantos;
-  const s = new Partida({ ancho: 17, auto: true, semilla: () => 11, avisa: (a, q) => p.efectos.avisa(a, q) });
+  const s = new Partida({ ancho: p.ancho / 37, auto: true, semilla: () => 11, avisa: (a, q) => p.efectos.avisa(a, q) });
   for (let i = 1; i <= 3600; i++) {
     s.paso(CUADRO);
     p.pinta(s, CUADRO);
@@ -43,6 +42,5 @@ window.minuto = async (ancho, alto, cuantos) => {
   }
   return fotos;
 };
-await document.fonts.load('800 40px "Big Shoulders Display"');
 window.listo = true;
 </script>

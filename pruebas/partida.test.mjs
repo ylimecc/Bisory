@@ -221,7 +221,7 @@ test("si la pantalla cambia justo al chocar, el tiempo regresa igual y la jugada
     p.pulsa();
     pasa(p, 5, { juega: true });
     p.mide(16.9);
-    Object.assign(p.g, { replays, piso: true, y: 0, cosas: [{ tipo: "valla", x: p.g.x + 1, y: 0, vx: 0 }] });
+    Object.assign(p.g, { replays, piso: true, y: 0, cosas: [{ tipo: "hidrante", x: p.g.x + 1, y: 0, vx: 0 }] });
     p.paso(DT);
     assert.equal(p.estado, "golpe");
     pasa(p, 5, { hasta: es(sigue) });

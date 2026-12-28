@@ -65,7 +65,7 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
   position: relative; width: 100%; aspect-ratio: 16/9; max-height: calc(100svh - 72px); border-radius: 42px;
   overflow: hidden; isolation: isolate; box-shadow: 0 0 0 2.5px var(--linea);
 }
-.pantalla .juego { position: absolute; inset: 0; background: url(img/cuadro-parque.webp) center/cover; }
+.pantalla .juego { position: absolute; inset: 0; background: url(img/cuadro-otono.webp) center/cover; }
 .esquina { position: absolute; z-index: 3; left: 18px; top: 18px; display: flex; align-items: center; gap: 10px; }
 .chip {
   display: flex; align-items: center; gap: 9px; padding: 0 16px; height: 48px; border-radius: 17px;
@@ -199,7 +199,7 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
 .p-replay h3 { font-size: clamp(44px,5vw,68px); }
 .p-replay p { margin-top: 14px; max-width: 620px; font-size: 18px; }
 .cinta {
-  --alto: 168px; --largo: 21.33333; position: relative; height: 180px; margin: 52px 44px 0 0; overflow: hidden;
+  --alto: 168px; --largo: 21.36; position: relative; height: 180px; margin: 52px 44px 0 0; overflow: hidden;
   border-radius: 0 28px 28px 0; -webkit-mask: linear-gradient(90deg,transparent,#000 12%);
   mask: linear-gradient(90deg,transparent,#000 12%);
 }
@@ -228,7 +228,7 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
 }
 .escena .tele::after {
   content: ""; display: block; height: 100%; border-radius: 28px;
-  background: url(img/cuadro-ciudad.webp) 14% 66%/auto 122%; box-shadow: 0 0 0 2.5px var(--linea);
+  background: url(img/cuadro-ciudad.webp) 4% 66%/auto 122%; box-shadow: 0 0 0 2.5px var(--linea);
 }
 .escena>.etiqueta { position: absolute; left: 34px; top: 32px; background: var(--rojo); color: var(--crema); }
 .escena>.etiqueta i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
@@ -256,7 +256,8 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
 
 .p-mini {
   background: linear-gradient(#0c131e 26%,rgba(12,19,30,.72) 52%,transparent),
-    url(juego/img/nieve-montes.webp) 40% 100%/auto 66% no-repeat, linear-gradient(#31588f,#a9c9fb);
+    radial-gradient(120% 46% at 100% 104%,#7fa8e4 99.6%,transparent),
+    radial-gradient(110% 62% at 8% 108%,#5b86c9 99.6%,transparent), linear-gradient(#31588f,#a9c9fb);
 }
 .p-mini p { color: #cbd5e2; }
 .flota {
@@ -284,8 +285,8 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
 }
 .sel .mini { box-shadow: 0 0 0 5px var(--celeste); }
 .escritorio {
-  background: url(juego/img/playa-montes.webp) 30% 74%/auto 62% no-repeat,
-    linear-gradient(#6a66d1,#c58fc9 50%,#5a4a86 50%);
+  background: radial-gradient(110% 60% at 96% 104%,#8a5a9c 99.4%,transparent),
+    radial-gradient(100% 74% at 0 108%,#a86fae 99.4%,transparent), linear-gradient(#6a66d1,#e3a3c4);
 }
 .v1,.v2 {
   position: absolute; border-radius: 11px; box-shadow: 0 0 0 1.5px var(--orilla),0 8px 16px -6px rgba(0,0,0,.6);
@@ -296,14 +297,14 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
     linear-gradient(var(--raya) 0 0) 16% 46%/70% 6% no-repeat,
     linear-gradient(var(--raya) 0 0) 16% 68%/70% 6% no-repeat, var(--marco);
 }
-.v2 { right: 9%; top: 34%; width: 66%; height: 38%; background: url(img/cuadro-parque.webp) center/cover; }
+.v2 { right: 9%; top: 34%; width: 66%; height: 38%; background: url(img/cuadro-otono.webp) 0/cover; }
 .muelle {
   position: absolute; left: 0; right: 0; bottom: 0; height: 15%; display: flex; align-items: center;
   justify-content: center; gap: 6px; background: rgba(16,25,38,.86);
 }
 .muelle b { width: 12px; height: 12px; border-radius: 4px; background: #5d7290; }
 .muelle b:first-child { background: var(--celeste); }
-.partida { background: url(img/cuadro-playa.webp) 14% 62%/auto 128%; }
+.partida { background: url(img/cuadro-bambu.webp) 3% 62%/auto 128%; }
 .navega { padding: 9%; }
 .navega .dir { display: block; height: 14%; border-radius: 9px; background: #2b3a52; }
 .navega .foto {
@@ -314,7 +315,7 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
 
 .p-retro { --corte: 56%; justify-content: flex-end; padding: 24px; }
 .p-retro:has(#corte:focus-visible) { outline: 3px solid var(--celeste-claro); outline-offset: -8px; }
-.p-retro .tele { position: absolute; inset: 0; background: url(img/cuadro-parque.webp) 30% 34%/auto 116%; }
+.p-retro .tele { position: absolute; inset: 0; background: url(img/cuadro-otono.webp) 4% 88%/auto 116%; }
 .vieja { clip-path: inset(0 0 0 var(--corte)); filter: saturate(1.4) contrast(1.1) brightness(1.12); }
 .vieja::before,.vieja::after { content: ""; position: absolute; inset: 0; }
 .vieja::before {
@@ -377,7 +378,7 @@ h3 { font-size: 36px; line-height: .95; letter-spacing: .002em; }
 }
 .mia::after {
   content: ""; display: block; height: 100%; border-radius: 19px;
-  background: url(img/cuadro-playa.webp) 10% 50%/auto 112%; box-shadow: 0 0 0 2px var(--linea);
+  background: url(img/cuadro-bambu.webp) 3% 50%/auto 112%; box-shadow: 0 0 0 2px var(--linea);
 }
 .atras .mia { z-index: 0; scale: .95; }
 .atras .otra { z-index: 1; scale: 1.03; }
@@ -553,8 +554,8 @@ details p { padding: 0 60px 28px 2px; font-size: 18px; text-wrap: pretty; }
   .p.p-mini { min-height: 430px; }
   .p.p-retro { min-height: 470px; padding: 12px; }
   .p-retro .dicho { max-width: none; padding: 18px 20px; border-radius: 25px; }
-  .p-retro .tele { background-size: auto 100%; background-position: 12% 0; }
-  .corte i { top: 27%; }
+  .p-retro .tele { background-size: auto 100%; background-position: 5% 0; }
+  .corte i { top: 13%; }   /* arriba de Benny, para no taparle la cara */
   .encimadas { flex: none; height: 250px; }
   .teclas { margin-top: 40px; gap: 36px 12px; }
   .teclas>div { gap: 20px; }

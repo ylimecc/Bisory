@@ -1,0 +1,124 @@
+/* Pruebas de Benny Runner en pantallas de todos los tamaños, de un celular chico a un monitor ancho. */
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { abre, empieza, estado, g, toca, olvida, solo } = require("./jugar.js");
+const { HOJAS, piezas, trazos, benny, cuadro, retrato, medio, alcanza, enCada } = require("./lienzo.js");
+const { PAISAJES } = require("../docs/juego/hojas.js"),
+  { CAJAS, METRO, SALTO, cajas } = require("../docs/juego/reglas.js"),
+  { MUNDOS } = require("../docs/juego/mundos.js");
+
+test("cada pixel sale cuadrado y parejo; donde no cabe ni el doble, se pinta más fino y se reduce", () =>
+  enCada((p, donde, { ancho, alto, densidad }) => {
+    const { width, height, style } = p.uno("#juego canvas"), k = parseFloat(style.width) * densidad / width;
+    assert.ok(Math.abs(parseFloat(style.height) * densidad / height - k) < 1e-9, `${donde}: cuadrados`);
+    for (const [mide, caja] of [[style.width, ancho], [style.height, alto]])
+      assert.ok(parseFloat(mide) >= caja - 1e-9 && parseFloat(mide) < caja + 8, `${donde}: ${mide} tapan ${caja}`);
+    if (style.imageRendering === "pixelated") assert.ok(Math.abs(k - Math.round(k)) < 1e-9 && k >= 2, `${donde}: ${k} exactos`);
+    else assert.ok(k < 1, `${donde}: se reduce, no se amplía borroso`);
+    assert.equal(p.pista.imageSmoothingEnabled, false);
+    solo(p, 32);
+    for (const d of piezas(p)) assert.ok([d.x, d.y].every(Number.isInteger) && d.ancho === d.de[2] && d.alto === d.de[3],
+      `${donde}: ${d.nombre} va en pixeles enteros y a su tamaño`);
+  }));
+
+test("en cualquier pantalla se ve bastante camino, y Benny cabe entero en lo más alto del salto", () =>
+  enCada((p, donde, { alto, densidad }) => {
+    const { ancho, alto: H, base, sitio } = p.juego.pintor;
+    assert.ok(ancho >= 262 && ancho <= 960, `${donde}: ${ancho} pixeles`);
+    assert.ok(ancho - sitio > 185, `${donde}: ve ${ancho - sitio} pixeles enfrente`);
+    assert.ok(alto * densidad / H > .95, `${donde}: nada se ve diminuto`);
+    assert.ok(H - base >= 44 && H - base <= 110, `${donde}: el camino va abajo`);
+    retrato(p, { y: SALTO.impulso ** 2 / 2 / SALTO.sube, piso: false, vy: .1 });
+    const [b] = benny(p);
+    assert.ok(b.y > 0 && b.x > 0, `${donde}: sus orejas quedan en ${b.y}`);
+  }));
+
+test("el paisaje llena la pantalla sin huecos en los cuatro mundos, también al sacudirse", () =>
+  enCada((p, donde) => {
+    const { ancho, alto, efectos } = p.juego.pintor;
+    for (let i = 0; i < 80; i++){
+      const mundo = i % 4;
+      efectos.sacude = 1;
+      retrato(p, { mundo, x: 100 + i * 7.3 }, { dt: .016 });
+      const L = piezas(p).filter(d => d.hoja === MUNDOS[mundo].clave), de = n => L.filter(d => d.nombre === n);
+      for (const n of Object.keys(HOJAS[MUNDOS[mundo].clave]).filter(n => n !== "sol"))
+        assert.ok(alcanza(de(n)) >= ancho, `${donde}: ${n} de ${MUNDOS[mundo].clave} llega a ${alcanza(de(n))} de ${ancho}`);
+      const [cielo] = de("cielo"), [suelo] = de("suelo"), [sol] = de("sol");
+      assert.ok(cielo.y <= 0, `${donde}: el cielo empieza en ${cielo.y}`);
+      assert.ok(suelo.y < cielo.y + cielo.alto, `${donde}: del cielo al suelo no hay hueco`);
+      assert.ok(suelo.y + suelo.alto >= alto, `${donde}: el suelo llega a ${suelo.y + suelo.alto} de ${alto}`);
+      assert.ok(sol.x > 0 && sol.x + sol.ancho < ancho && sol.y + sol.alto / 2 < suelo.y, `${donde}: el sol va en el cielo`);
+    }
+  }));
+
+test("el lienzo sigue a la pantalla: al girar el celular la partida no se corta, y en el acto se vuelve a pintar", async () => {
+  const p = await empieza({ ancho: 390, alto: 560, densidad: 3 }), lienzo = p.uno("#juego canvas");
+  assert.deepEqual([lienzo.width, lienzo.height], [390, 560]);
+  olvida(p);
+  p.mide(p.id("juego"), 844, 340);
+  assert.deepEqual([lienzo.width, lienzo.height], [844, 340]);
+  assert.ok(piezas(p).length, "nunca se queda en blanco");
+  p.avanzar(300);
+  assert.equal(estado(p), "corre");
+  for (const [w, h] of [[0, 0], [390, 0], [0, 560]]) p.mide(p.id("juego"), w, h);
+  assert.equal(lienzo.width, 844, "una caja escondida no cuenta");
+  const { tiempo } = p.juego.pintor.efectos;
+  p.mide(p.id("juego"), 390, 560);
+  assert.equal(p.juego.pintor.efectos.tiempo, tiempo, "acomodarse no adelanta nada");
+});
+
+test("cada obstáculo y Benny se pintan donde chocan, en cualquier pantalla", () => enCada(async (p, donde) => {
+  const vistos = new Set();
+  p.avanzar(3000);
+  for (let i = 0; i < 800; i++){
+    if (i % 200 === 199) Object.assign(g(p), { mundo: (g(p).mundo + 1) % 4, cosas: [], premios: [] });
+    cuadro(p);
+    if (i % 5) continue;
+    const { camara, piso, ancho } = p.juego.pintor, partida = g(p), L = piezas(p);
+    const tapa = (es, [x, y, w, h], suelo) => {   // la caja, dentro de lo que ocupa el dibujo
+      const [izq, der, abajo, arriba] = [x * METRO - camara, (x + w) * METRO - camara, piso - y * METRO, piso - (y + h) * METRO],
+        S = L.filter(es);
+      return S.length && izq >= Math.min(...S.map(d => d.x)) - 1 && der <= Math.max(...S.map(d => d.x + d.ancho)) + 1
+        && arriba >= Math.min(...S.map(d => d.y)) - 1 && abajo <= Math.max(suelo, ...S.map(d => d.y + d.alto)) + 1;
+    };
+    for (const o of partida.cosas.filter(o => !o.roto && o.x * METRO - camara < ancho)){
+      const [w, h] = CAJAS[o.tipo], cerca = d => d.nombre.startsWith(o.tipo) && Math.abs(medio(d)[0] - o.x * METRO + camara) < 3;
+      assert.ok(tapa(cerca, [o.x - w / 2, o.y, w, h], 0), `${o.tipo} en ${donde}`);
+      vistos.add(o.tipo);
+    }
+    // al galopar hay un instante en que ninguna pata toca el camino: su caja llega al suelo de todos modos
+    if (!partida.gracia && !partida.turbo) for (const [x, y, w, h] of cajas(partida))
+      assert.ok(tapa(d => d.hoja === "benny", [partida.x + x, partida.y + y, w, h], partida.piso ? piso : 0), `Benny en ${donde}`);
+  }
+  assert.ok(vistos.size >= 3, [...vistos].join());
+}, o => abre({ ...o, opciones: { auto: true } })));
+
+test("al cruzar el portal se ven los dos mundos, cada uno de su lado, y Benny pasa por delante", () => enCada(async (p, donde) => {
+  const { ancho } = p.juego.pintor, vistos = [];
+  Object.assign(g(p), { cosas: [], premios: [], siembra: Infinity, portal: g(p).x + ancho / METRO + 3 });
+  for (let i = 0; i < 250 && vistos.at(-1) !== null; i++){
+    p.avanzar(16);
+    cuadro(p);
+    const [torii] = piezas(p, "torii"), paisaje = piezas(p).filter(d => d.hoja in PAISAJES),
+      ve = [...new Set(paisaje.map(d => d.hoja))];
+    if (!torii){
+      assert.deepEqual(ve, [vistos.length ? "bambu" : "otono"], `${donde}: un solo mundo`);
+      if (vistos.length) vistos.push(null);
+      continue;
+    }
+    vistos.push(torii);
+    const [corte] = medio(torii), { piso } = p.juego.pintor;
+    assert.ok(Math.abs(torii.y + torii.alto - piso) <= 3, "se apoya en el camino");
+    assert.ok(benny(p)[0].turno > torii.turno);
+    for (const { hoja, recorte: { x, ancho: w } } of paisaje){
+      const orilla = hoja === "otono" ? x + w : x;
+      assert.ok(Math.abs(orilla - corte) < 7, `${donde}: ${hoja} acaba en ${orilla} y el portal está en ${corte}`);
+    }
+    if (corte > 10 && corte < ancho - 10) assert.deepEqual(ve, ["otono", "bambu"], donde);
+    const luz = trazos(p).filter(t => t.alto === 3 && ["#33b5d9", "#f2503f"].includes(t.color));
+    assert.ok(luz.length > 100 && luz.every(t => Math.abs(t.x - corte) < 8), "con su orilla de luz");
+  }
+  assert.equal(vistos.pop(), null, "ya pasó");
+  assert.ok(vistos[0].x > ancho - 20 && vistos.at(-1).x + vistos.at(-1).ancho < 20, `${donde}: entra y sale por la orilla`);
+}));

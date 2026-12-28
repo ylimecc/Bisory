@@ -11,13 +11,17 @@ const numero = n => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
 const prende = (n, cuantos) => [...n.children].forEach((h, i) => h.classList.toggle("va", i < cuantos));
 
 const GANO = {
-  cono: dos("Te ganó un cono", "A cone got you"),
   hidrante: dos("Te ganó un hidrante", "A hydrant got you"),
-  valla: dos("Te ganó una valla", "A barrier got you"),
+  calabazas: dos("Te ganó una calabaza", "A pumpkin got you"),
+  farol: dos("Te ganó un farol", "A lantern got you"),
+  brotes: dos("Te ganó un bambú", "A bamboo shoot got you"),
+  muneco: dos("Te ganó un muñeco", "A snowman got you"),
+  basura: dos("Te ganó un bote", "A trash can got you"),
   paloma: dos("Te ganó una paloma", "A pigeon got you"),
+  petirrojo: dos("Te ganó un petirrojo", "A robin got you"),
 };
 const CONSEJOS = [
-  dos("Las palomas altas se pasan por abajo.", "Drive under the high pigeons."),
+  dos("Las palomas altas se pasan por abajo.", "Run under the high pigeons."),
   dos("Cae encima de una paloma y rebotas.", "Land on a pigeon and you bounce."),
   dos("Mantén la tecla para saltar más alto.", "Hold the key to jump higher."),
   dos("La pelota de tenis te da turbo.", "The tennis ball gives you turbo."),
