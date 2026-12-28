@@ -131,6 +131,16 @@ test("choca justo donde empieza y termina cada caja, ni antes ni después", () =
     assert.equal(toca(tipo, 0, arriba + d), dentro, `${tipo} por arriba de Benny`);
   }
 });
+test("en un equipo lento se choca en el mismo lugar que en uno rápido", () => {
+  const donde = hz => {
+    const g = vacia();
+    pon(g, "cono", 11.3);
+    for (let i = 0; i < 3 * hz && g.vivo; i++) R.paso(g, 1 / hz);
+    assert.ok(!g.vivo);
+    return g.x;
+  }, bien = donde(240);
+  for (const hz of [10, 20, 60, 144]) assert.ok(Math.abs(donde(hz) - bien) < .3, `a ${hz} Hz: ${donde(hz)} y ${bien}`);
+});
 test("caer sobre una paloma la libra, rebota y da puntos; con lo demás, o de otra forma, no", () => {
   const encima = (tipo, benny) => {
     const g = Object.assign(vacia(), { piso: false, y: 1, vy: -3, ...benny });
@@ -143,6 +153,7 @@ test("caer sobre una paloma la libra, rebota y da puntos; con lo demás, o de ot
   assert.ok(o.y < R.PALOMA.baja, "la paloma cae");
   assert.equal(g.extra, R.PUNTOS.rebote);
   for (const [que, tipo, benny] of [["un cono no rebota", "cono", {}], ["de subida choca", "paloma", { y: .9, vy: 1 }],
+    ["de lado choca", "paloma", { y: .7 }],
     ["por debajo choca", "paloma", { y: .2 }]]) assert.equal(encima(tipo, benny).g.vivo, false, que);
 });
 test("lo que choca es más chico que lo que se ve, para que nunca se sienta injusto", () => {
@@ -169,6 +180,17 @@ test("cada hueso se recoge una sola vez; doce llenan la carga y dan un replay, h
   assert.equal(cuantos(avisos, "carga"), 2, "los que sobran no cuentan");
   assert.equal(g.carga, 0, "con los tres llenos ya no se junta más");
 });
+test("un premio se recoge en cuanto lo toca el coche o Benny, y no antes", () => {
+  const recoge = (dx, y) => {
+    const g = vacia();
+    g.premios.push({ tipo: "hueso", x: g.x + dx, y });
+    R.paso(g, 1e-6);
+    return g.huesos === 1;
+  };
+  const [izq, , ancho] = R.COCHE, arriba = R.BENNY[1] + R.BENNY[3];
+  for (const [dx, y] of [[izq, .5], [izq + ancho, .5], [0, arriba]]) assert.ok(recoge(dx, y), `a ${dx} y ${y} m`);
+  for (const [dx, y] of [[izq - 1, .5], [izq + ancho + 1, .5], [0, arriba + 1]]) assert.ok(!recoge(dx, y), `a ${dx} y ${y} m`);
+});
 test("los puntos son los metros, más cinco por hueso; cada cien se avisa una vez", () => {
   const g = vacia();
   g.premios.push({ tipo: "hueso", x: g.x + 2, y: .7 }, { tipo: "hueso", x: g.x + 3, y: .7 });
@@ -191,6 +213,7 @@ test("la pelota da el turbo: empuja lo que toca, corre más y al acabar deja un 
   assert.equal(o.roto, true);
   assert.ok(o.x > g.x + 1 && o.y > 1, "sale volando hacia adelante");
   assert.ok(avisos.includes("empuja"));
+  assert.ok(o.x < g.x + 8 && o.y < 4, "y se alcanza a ver");
   corre(g, 1.3);
   assert.ok(g.v > rapido * 1.05 || g.v > R.V0 * 1.2, `${g.v} m/s`);
   const fin = corre(g, R.TURBO);

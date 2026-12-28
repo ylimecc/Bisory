@@ -219,6 +219,6 @@ function pasito(g, dt) {
 }
 /* Avanza la partida. Un cuadro muy largo se reparte en pasitos, para no atravesar nada. */
 export function paso(g, dt) {
-  const n = Math.max(1, Math.ceil(dt * 50));
+  const n = Math.ceil(dt * 50);
   for (let i = 0; i < n && g.vivo; i++) pasito(g, dt / n);
 }
