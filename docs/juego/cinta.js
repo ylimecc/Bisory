@@ -7,6 +7,7 @@ const despejado = g => g.cosas.every(o => o.roto || o.y > 2 || o.x < g.x + COCHE
 export class Cinta {
   static SEGUNDOS = 4;   // cuánto guarda
   static AIRE = .9;      // segundos libres al regresar
+  static ATRAS = 1.6;    // regresa por lo menos esto, para que se note
   cuadros = [];
 
   graba(g) { this.cuadros.push(copia(g)); while (g.t - this.cuadros[0].t > Cinta.SEGUNDOS) this.cuadros.shift(); }
@@ -14,7 +15,8 @@ export class Cinta {
   /* Los cuadros del golpe hacia atrás y la partida donde se retoma, con un replay menos.
      Si no hay un momento despejado, se retoma con unos segundos de gracia. */
   regresa(g) {
-    const libre = this.cuadros.findLastIndex(c => c.piso && despejado(c)), desde = Math.max(0, libre >= 0 ? libre : this.cuadros.findLastIndex(c => c.piso)), cuadros = this.cuadros.splice(desde).reverse(), llega = copia(cuadros.at(-1));
+    const busca = sirve => this.cuadros.findLastIndex(c => c.piso && sirve(c)), libre = busca(c => g.t - c.t >= Cinta.ATRAS && despejado(c));
+    const cuadros = this.cuadros.splice(libre < 0 ? Math.max(0, busca(() => true)) : libre).reverse(), llega = copia(cuadros.at(-1));
     llega.replays = g.replays - 1; llega.tecla = false; if (libre < 0) llega.gracia = 2;
     return { cuadros, llega };
   }
