@@ -96,7 +96,7 @@ test("cada atajo que enseña la portada está en el aviso de privacidad, en los 
     const teclas = async pagina => (await abrir(pagina, { navegador })).texto().replace(/\s/g,
       "").match(/((Ctrl|Shift)\+)?F\d+/g);
     const avisa = await teclas("privacidad.html"), ensena = [...new Set(await teclas("index.html"))];
-    assert.ok(ensena.length >= 4, ensena.join());
+    assert.ok(ensena.length >= 5, ensena.join());
     assert.deepEqual(ensena.filter(t => !avisa.includes(t)), [], navegador);
   }
 });
