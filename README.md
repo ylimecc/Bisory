@@ -2,11 +2,11 @@
 
 **🇬🇧** A high-performance, low-latency capture card viewer for Windows and Mac.
 
-Bisory is a lightweight application designed to let you play your favorite consoles (like Nintendo Switch, PlayStation, or Xbox) directly on your PC monitor through any standard USB capture card. Designed with minimalism and gaming-grade response times in mind.
+Bisory is a lightweight application designed to let you play your favorite consoles (like Nintendo Switch, PlayStation, or Xbox) directly on your computer monitor through any standard USB capture card. It also saves the last minute of gameplay, records clips, records your screen and streams to Twitch.
 
 **🇪🇸** Visor de capturadora de alto rendimiento y baja latencia para Windows y Mac.
 
-Bisory es una aplicación ligera diseñada para jugar tus consolas favoritas (como Nintendo Switch, PlayStation o Xbox) directamente en el monitor de tu PC a través de cualquier capturadora USB estándar. Diseñada con minimalismo y tiempos de respuesta de nivel gaming.
+Bisory es una aplicación ligera diseñada para jugar tus consolas favoritas (como Nintendo Switch, PlayStation o Xbox) directamente en el monitor de tu computadora a través de cualquier capturadora USB estándar. También guarda el último minuto de juego, graba clips, graba tu pantalla y transmite en Twitch.
 
 ## ⬇ Descargar / Download
 
@@ -21,7 +21,7 @@ Bisory es una aplicación ligera diseñada para jugar tus consolas favoritas (co
 
 ## Requisitos / Requirements
 
-- Windows 10 / 11, o Mac con chip de Apple y macOS 13 o posterior / or an Apple silicon Mac with macOS 13 or later
+- Windows 10 u 11 de 64 bits, o Mac con chip de Apple y macOS 13 o posterior / 64-bit Windows 10 or 11, or an Apple silicon Mac with macOS 13 or later
 - Para consolas: capturadora USB HDMI (probado con chip MS2130 a 1080p 60 fps) / For consoles: USB HDMI capture card (tested with MS2130 chip at 1080p 60 fps)
 - Para grabar tu PC no hace falta capturadora / Recording your PC needs no capture card
 
@@ -31,10 +31,10 @@ Si Windows SmartScreen muestra un aviso al abrirlo: **Más información → Ejec
 
 If Windows SmartScreen shows a warning: **More info → Run anyway**. It appears because the executable is not code-signed. The Microsoft Store version doesn't show it.
 
-En Mac, la primera vez ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos**. / On a Mac, the first time go to **System Settings → Privacy & Security → Open Anyway**.
+En Mac, la primera vez que abras cada versión, ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos**. / On a Mac, the first time you open each version, go to **System Settings → Privacy & Security → Open Anyway**.
 
 ---
 
 © 2026 Ylimec · Gratis / Free
 
-*Bisory is not affiliated with, endorsed by, or sponsored by Nintendo, Sony Interactive Entertainment, Microsoft, or Apple. All console names are trademarks of their respective owners and are mentioned solely to indicate compatibility.*
+*Bisory is not affiliated with, endorsed by, or sponsored by Nintendo, Sony Interactive Entertainment, Microsoft, Apple, or Twitch. All console and platform names are trademarks of their respective owners and are mentioned solely to indicate compatibility.*
